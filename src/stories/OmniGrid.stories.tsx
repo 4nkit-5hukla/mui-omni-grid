@@ -39,21 +39,21 @@ const EMPLOYEES: Employee[] = Array.from({ length: 120 }, (_, i) => {
 });
 
 const COLUMNS: GridColDef<Employee>[] = [
-  { field: "id", headerName: "ID", width: 70, type: "number" },
-  { field: "name", headerName: "Name", width: 160, editable: true },
+  { field: "id", headerName: "ID", width: 65, type: "number" },
+  { field: "name", headerName: "Name", width: 135, editable: true },
   {
     field: "department",
     headerName: "Department",
-    width: 150,
+    width: 130,
     type: "singleSelect",
     valueOptions: ["Engineering", "Product", "Design", "Sales", "Operations"],
     editable: true,
   },
-  { field: "role", headerName: "Role", width: 130, editable: true },
+  { field: "role", headerName: "Role", width: 110, editable: true },
   {
     field: "salary",
     headerName: "Salary",
-    width: 130,
+    width: 110,
     type: "number",
     editable: true,
     valueFormatter: (v) =>
@@ -62,11 +62,11 @@ const COLUMNS: GridColDef<Employee>[] = [
   {
     field: "active",
     headerName: "Active",
-    width: 100,
+    width: 85,
     type: "boolean",
     editable: true,
   },
-  { field: "joined", headerName: "Joined", width: 130, type: "date" },
+  { field: "joined", headerName: "Joined", width: 115, type: "date" },
 ];
 
 const meta: Meta<typeof OmniGrid<Employee>> = {

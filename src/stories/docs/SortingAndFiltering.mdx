@@ -30,13 +30,36 @@ Click any sortable column header to cycle through **Ascending → Descending →
 
 ## Built-in Filter Operators by Column Type
 
-| Column `type` | Available Operators |
-| :--- | :--- |
-| `'string'` (default) | `contains`, `equals`, `startsWith`, `endsWith`, `isEmpty`, `isNotEmpty`, `isAnyOf` |
-| `'number'` | `=`, `!=`, `>`, `>=`, `<`, `<=`, `isEmpty`, `isNotEmpty` |
-| `'date'` / `'dateTime'` | `is`, `not`, `after`, `onOrAfter`, `before`, `onOrBefore`, `isEmpty`, `isNotEmpty` |
-| `'boolean'` | `is` (`true` / `false`) |
-| `'singleSelect'` | `is`, `not`, `isAnyOf` |
+<table>
+  <thead>
+    <tr>
+      <th>Column <code>type</code></th>
+      <th>Available Operators</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'string'</code> (default)</td>
+      <td><code>contains</code>, <code>equals</code>, <code>startsWith</code>, <code>endsWith</code>, <code>isEmpty</code>, <code>isNotEmpty</code>, <code>isAnyOf</code></td>
+    </tr>
+    <tr>
+      <td><code>'number'</code></td>
+      <td><code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>isEmpty</code>, <code>isNotEmpty</code></td>
+    </tr>
+    <tr>
+      <td><code>'date'</code> / <code>'dateTime'</code></td>
+      <td><code>is</code>, <code>not</code>, <code>after</code>, <code>onOrAfter</code>, <code>before</code>, <code>onOrBefore</code>, <code>isEmpty</code>, <code>isNotEmpty</code></td>
+    </tr>
+    <tr>
+      <td><code>'boolean'</code></td>
+      <td><code>is</code> (<code>true</code> / <code>false</code>)</td>
+    </tr>
+    <tr>
+      <td><code>'singleSelect'</code></td>
+      <td><code>is</code>, <code>not</code>, <code>isAnyOf</code></td>
+    </tr>
+  </tbody>
+</table>
 
 ### Custom Filter Operators
 

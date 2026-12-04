@@ -11,13 +11,42 @@ Group rows dynamically by one or more fields via `rowGroupingModel` (or via the 
 
 ### Built-in Aggregation Functions
 
-| Key | Label | Behavior |
-| :--- | :--- | :--- |
-| `'sum'` | Sum | Total of all finite numeric values in the column. |
-| `'avg'` | Avg | Arithmetic mean, formatted to 2 decimal places. |
-| `'min'` | Min | Minimum numeric value. |
-| `'max'` | Max | Maximum numeric value. |
-| `'size'` | Count | Number of non-empty values. |
+<table>
+  <thead>
+    <tr>
+      <th>Key</th>
+      <th>Label</th>
+      <th>Behavior</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>'sum'</code></td>
+      <td>Sum</td>
+      <td>Total of all finite numeric values in the column.</td>
+    </tr>
+    <tr>
+      <td><code>'avg'</code></td>
+      <td>Avg</td>
+      <td>Arithmetic mean, formatted to 2 decimal places.</td>
+    </tr>
+    <tr>
+      <td><code>'min'</code></td>
+      <td>Min</td>
+      <td>Minimum numeric value.</td>
+    </tr>
+    <tr>
+      <td><code>'max'</code></td>
+      <td>Max</td>
+      <td>Maximum numeric value.</td>
+    </tr>
+    <tr>
+      <td><code>'size'</code></td>
+      <td>Count</td>
+      <td>Number of non-empty values.</td>
+    </tr>
+  </tbody>
+</table>
 
 You can also register custom aggregators via `aggregationFunctions={{ weightedAvg: { label: 'Weighted', apply: ({ values }) => ... } }}`.
 

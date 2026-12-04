@@ -41,28 +41,117 @@ const dataSource: GridDataSource<Employee> = {
 
 ## Complete `GridApi` Reference (`apiRef`)
 
-| Category | Method | Description |
-| :--- | :--- | :--- |
-| **Rows** | `getRow(id)` | Returns the row object for `id`, or `null`. |
-| **Rows** | `getAllRowIds()` | Returns all resolved row IDs. |
-| **Rows** | `getSelectedRows()` | Returns `Map<GridRowId, GridValidRowModel>` of selected rows. |
-| **Rows** | `updateRows(updates)` | Applies partial row updates in-memory by `id`. |
-| **Columns** | `getVisibleColumns()` / `getAllColumns()` | Returns visible or all column definitions. |
-| **Columns** | `setColumnVisibility(field, isVisible)` | Shows or hides a column. |
-| **Columns** | `setColumnWidth(field, width)` | Programmatically updates a column's pixel width. |
-| **Columns** | `setColumnOrder(fields)` | Reorders columns by field array. |
-| **Columns** | `pinColumn(field, 'left' \| 'right' \| null)` | Pins or unpins a column. |
-| **State** | `setSortModel(model)` / `setFilterModel(model)` | Updates sort or filter models. |
-| **State** | `setQuickFilterValues(values)` | Updates quick search tokens. |
-| **State** | `setPaginationModel(model)` / `setPage(n)` / `setPageSize(n)` | Controls pagination state. |
-| **State** | `setRowGroupingModel(model)` / `setAggregationModel(model)` | Controls row grouping and aggregations. |
-| **State** | `setDensity(density)` | Switches between `'compact'`, `'standard'`, `'comfortable'`. |
-| **Selection** | `selectRow(id, selected?, reset?)` / `selectRows(ids, selected?, reset?)` | Updates row selection. |
-| **Expansion** | `toggleRowExpansion(id)` / `toggleDetailPanel(id)` | Toggles group/tree nodes or detail panels. |
-| **Editing** | `startCellEditMode({ id, field })` / `stopCellEditMode(...)` | Starts or commits/cancels cell editing. |
-| **Export** | `exportDataAsCsv(opts?)` / `exportDataAsExcel(opts?)` / `exportDataAsPrint(opts?)` | Triggers file downloads or print dialog. |
-| **Clipboard** | `copySelectedToClipboard()` | Copies selected rows or cell range as TSV. |
-| **Scroll** | `scrollToIndexes({ rowIndex?, colIndex? })` | Scrolls viewport to a target row index. |
+<table>
+  <thead>
+    <tr>
+      <th>Category</th>
+      <th>Method</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Rows</strong></td>
+      <td><code>getRow(id)</code></td>
+      <td>Returns the row object for <code>id</code>, or <code>null</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Rows</strong></td>
+      <td><code>getAllRowIds()</code></td>
+      <td>Returns all resolved row IDs.</td>
+    </tr>
+    <tr>
+      <td><strong>Rows</strong></td>
+      <td><code>getSelectedRows()</code></td>
+      <td>Returns <code>Map&lt;GridRowId, GridValidRowModel&gt;</code> of selected rows.</td>
+    </tr>
+    <tr>
+      <td><strong>Rows</strong></td>
+      <td><code>updateRows(updates)</code></td>
+      <td>Applies partial row updates in-memory by <code>id</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Columns</strong></td>
+      <td><code>getVisibleColumns()</code> / <code>getAllColumns()</code></td>
+      <td>Returns visible or all column definitions.</td>
+    </tr>
+    <tr>
+      <td><strong>Columns</strong></td>
+      <td><code>setColumnVisibility(field, isVisible)</code></td>
+      <td>Shows or hides a column.</td>
+    </tr>
+    <tr>
+      <td><strong>Columns</strong></td>
+      <td><code>setColumnWidth(field, width)</code></td>
+      <td>Programmatically updates a column's pixel width.</td>
+    </tr>
+    <tr>
+      <td><strong>Columns</strong></td>
+      <td><code>setColumnOrder(fields)</code></td>
+      <td>Reorders columns by field array.</td>
+    </tr>
+    <tr>
+      <td><strong>Columns</strong></td>
+      <td><code>pinColumn(field, 'left' | 'right' | null)</code></td>
+      <td>Pins or unpins a column.</td>
+    </tr>
+    <tr>
+      <td><strong>State</strong></td>
+      <td><code>setSortModel(model)</code> / <code>setFilterModel(model)</code></td>
+      <td>Updates sort or filter models.</td>
+    </tr>
+    <tr>
+      <td><strong>State</strong></td>
+      <td><code>setQuickFilterValues(values)</code></td>
+      <td>Updates quick search tokens.</td>
+    </tr>
+    <tr>
+      <td><strong>State</strong></td>
+      <td><code>setPaginationModel(model)</code> / <code>setPage(n)</code> / <code>setPageSize(n)</code></td>
+      <td>Controls pagination state.</td>
+    </tr>
+    <tr>
+      <td><strong>State</strong></td>
+      <td><code>setRowGroupingModel(model)</code> / <code>setAggregationModel(model)</code></td>
+      <td>Controls row grouping and aggregations.</td>
+    </tr>
+    <tr>
+      <td><strong>State</strong></td>
+      <td><code>setDensity(density)</code></td>
+      <td>Switches between <code>'compact'</code>, <code>'standard'</code>, <code>'comfortable'</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Selection</strong></td>
+      <td><code>selectRow(id, selected?, reset?)</code> / <code>selectRows(ids, selected?, reset?)</code></td>
+      <td>Updates row selection.</td>
+    </tr>
+    <tr>
+      <td><strong>Expansion</strong></td>
+      <td><code>toggleRowExpansion(id)</code> / <code>toggleDetailPanel(id)</code></td>
+      <td>Toggles group/tree nodes or detail panels.</td>
+    </tr>
+    <tr>
+      <td><strong>Editing</strong></td>
+      <td><code>startCellEditMode(&#123; id, field &#125;)</code> / <code>stopCellEditMode(...)</code></td>
+      <td>Starts or commits/cancels cell editing.</td>
+    </tr>
+    <tr>
+      <td><strong>Export</strong></td>
+      <td><code>exportDataAsCsv(opts?)</code> / <code>exportDataAsExcel(opts?)</code> / <code>exportDataAsPrint(opts?)</code></td>
+      <td>Triggers file downloads or print dialog.</td>
+    </tr>
+    <tr>
+      <td><strong>Clipboard</strong></td>
+      <td><code>copySelectedToClipboard()</code></td>
+      <td>Copies selected rows or cell range as TSV.</td>
+    </tr>
+    <tr>
+      <td><strong>Scroll</strong></td>
+      <td><code>scrollToIndexes(&#123; rowIndex?, colIndex? &#125;)</code></td>
+      <td>Scrolls viewport to a target row index.</td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
@@ -92,12 +181,41 @@ Replace built-in UI slots without losing engine wiring:
 
 ## Keyboard Shortcuts
 
-| Shortcut | Action |
-| :--- | :--- |
-| `ArrowUp` / `ArrowDown` / `ArrowLeft` / `ArrowRight` | Move cell focus |
-| `Double-click` on editable cell | Enter edit mode |
-| `Enter` | Commit cell edit |
-| `Escape` | Cancel edit and discard changes |
-| `Ctrl+C` / `Cmd+C` | Copy selected rows or cell range to clipboard |
-| `Shift+Click` header | Add/toggle secondary column sort |
-| `Shift+Click` / drag cells (`cellSelection`) | Select rectangular cell range |
+<table>
+  <thead>
+    <tr>
+      <th>Shortcut</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>ArrowUp</code> / <code>ArrowDown</code> / <code>ArrowLeft</code> / <code>ArrowRight</code></td>
+      <td>Move cell focus</td>
+    </tr>
+    <tr>
+      <td><code>Double-click</code> on editable cell</td>
+      <td>Enter edit mode</td>
+    </tr>
+    <tr>
+      <td><code>Enter</code></td>
+      <td>Commit cell edit</td>
+    </tr>
+    <tr>
+      <td><code>Escape</code></td>
+      <td>Cancel edit and discard changes</td>
+    </tr>
+    <tr>
+      <td><code>Ctrl+C</code> / <code>Cmd+C</code></td>
+      <td>Copy selected rows or cell range to clipboard</td>
+    </tr>
+    <tr>
+      <td><code>Shift+Click</code> header</td>
+      <td>Add/toggle secondary column sort</td>
+    </tr>
+    <tr>
+      <td><code>Shift+Click</code> / drag cells (<code>cellSelection</code>)</td>
+      <td>Select rectangular cell range</td>
+    </tr>
+  </tbody>
+</table>

@@ -29,25 +29,120 @@ If your dataset uses another unique key (such as `_id` or `uuid`), pass `getRowI
 
 Columns are configured through an array of `GridColDef<R>` objects.
 
-| Property | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `field` | `string` | **Required** | Key on the row object (or virtual identifier for computed/action columns). |
-| `headerName` | `string` | `field` | Label rendered in the column header. |
-| `description` | `string` | — | Tooltip description shown on header hover. |
-| `type` | `'string' \| 'number' \| 'date' \| 'dateTime' \| 'boolean' \| 'singleSelect' \| 'actions'` | `'string'` | Controls default alignment, filter operators, formatting, and cell editor. |
-| `width` | `number` | `120` | Fixed column width in pixels. |
-| `minWidth` / `maxWidth` | `number` | `60` / — | Lower and upper bounds applied during flex sizing and resizing. |
-| `flex` | `number` | — | Proportional flex weight used to distribute remaining viewport width. |
-| `align` / `headerAlign` | `'left' \| 'center' \| 'right'` | `'right'` for `number`, else `'left'` | Horizontal alignment of cells and header text. |
-| `sortable` / `filterable` / `editable` | `boolean` | `true` / `true` / `false` | Enables sorting, filtering, or inline editing per column. |
-| `hideable` / `pinnable` / `resizable` / `groupable` | `boolean` | `true` | Controls column visibility panel, pinning, drag resize, and row grouping. |
-| `valueGetter` | `(value, row, column) => any` | — | Derives or transforms the raw value before sorting, filtering, and rendering. |
-| `valueFormatter` | `(value, row, column) => string` | — | Formats the value for display, CSV/Excel export, and clipboard copy without altering sort/filter values. |
-| `valueParser` | `(value, row, column) => V` | — | Parses user input from an editor before committing to `valueSetter`. |
-| `valueSetter` | `(value, row, column) => R` | — | Returns an updated row object when an edit commits. |
-| `renderCell` | `(params) => ReactNode` | — | Renders custom JSX inside the cell. |
-| `renderEditCell` | `(params) => ReactNode` | — | Renders a custom inline editor component when the cell is in edit mode. |
-| `getActions` | `(params) => ReactNode[]` | — | Returns action buttons for `type: 'actions'` columns. |
+<table>
+  <thead>
+    <tr>
+      <th>Property</th>
+      <th>Type</th>
+      <th>Default</th>
+      <th>Description</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>field</code></td>
+      <td><code>string</code></td>
+      <td><strong>Required</strong></td>
+      <td>Key on the row object (or virtual identifier for computed/action columns).</td>
+    </tr>
+    <tr>
+      <td><code>headerName</code></td>
+      <td><code>string</code></td>
+      <td><code>field</code></td>
+      <td>Label rendered in the column header.</td>
+    </tr>
+    <tr>
+      <td><code>description</code></td>
+      <td><code>string</code></td>
+      <td>—</td>
+      <td>Tooltip description shown on header hover.</td>
+    </tr>
+    <tr>
+      <td><code>type</code></td>
+      <td><code>'string' | 'number' | 'date' | 'dateTime' | 'boolean' | 'singleSelect' | 'actions'</code></td>
+      <td><code>'string'</code></td>
+      <td>Controls default alignment, filter operators, formatting, and cell editor.</td>
+    </tr>
+    <tr>
+      <td><code>width</code></td>
+      <td><code>number</code></td>
+      <td><code>120</code></td>
+      <td>Fixed column width in pixels.</td>
+    </tr>
+    <tr>
+      <td><code>minWidth</code> / <code>maxWidth</code></td>
+      <td><code>number</code></td>
+      <td><code>60</code> / —</td>
+      <td>Lower and upper bounds applied during flex sizing and resizing.</td>
+    </tr>
+    <tr>
+      <td><code>flex</code></td>
+      <td><code>number</code></td>
+      <td>—</td>
+      <td>Proportional flex weight used to distribute remaining viewport width.</td>
+    </tr>
+    <tr>
+      <td><code>align</code> / <code>headerAlign</code></td>
+      <td><code>'left' | 'center' | 'right'</code></td>
+      <td><code>'right'</code> for <code>number</code>, else <code>'left'</code></td>
+      <td>Horizontal alignment of cells and header text.</td>
+    </tr>
+    <tr>
+      <td><code>sortable</code> / <code>filterable</code> / <code>editable</code></td>
+      <td><code>boolean</code></td>
+      <td><code>true</code> / <code>true</code> / <code>false</code></td>
+      <td>Enables sorting, filtering, or inline editing per column.</td>
+    </tr>
+    <tr>
+      <td><code>hideable</code> / <code>pinnable</code> / <code>resizable</code> / <code>groupable</code></td>
+      <td><code>boolean</code></td>
+      <td><code>true</code></td>
+      <td>Controls column visibility panel, pinning, drag resize, and row grouping.</td>
+    </tr>
+    <tr>
+      <td><code>valueGetter</code></td>
+      <td><code>(value, row, column) =&gt; any</code></td>
+      <td>—</td>
+      <td>Derives or transforms the raw value before sorting, filtering, and rendering.</td>
+    </tr>
+    <tr>
+      <td><code>valueFormatter</code></td>
+      <td><code>(value, row, column) =&gt; string</code></td>
+      <td>—</td>
+      <td>Formats the value for display, CSV/Excel export, and clipboard copy without altering sort/filter values.</td>
+    </tr>
+    <tr>
+      <td><code>valueParser</code></td>
+      <td><code>(value, row, column) =&gt; V</code></td>
+      <td>—</td>
+      <td>Parses user input from an editor before committing to <code>valueSetter</code>.</td>
+    </tr>
+    <tr>
+      <td><code>valueSetter</code></td>
+      <td><code>(value, row, column) =&gt; R</code></td>
+      <td>—</td>
+      <td>Returns an updated row object when an edit commits.</td>
+    </tr>
+    <tr>
+      <td><code>renderCell</code></td>
+      <td><code>(params) =&gt; ReactNode</code></td>
+      <td>—</td>
+      <td>Renders custom JSX inside the cell.</td>
+    </tr>
+    <tr>
+      <td><code>renderEditCell</code></td>
+      <td><code>(params) =&gt; ReactNode</code></td>
+      <td>—</td>
+      <td>Renders a custom inline editor component when the cell is in edit mode.</td>
+    </tr>
+    <tr>
+      <td><code>getActions</code></td>
+      <td><code>(params) =&gt; ReactNode[]</code></td>
+      <td>—</td>
+      <td>Returns action buttons for <code>type: 'actions'</code> columns.</td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
