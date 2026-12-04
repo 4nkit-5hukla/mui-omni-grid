@@ -1,6 +1,6 @@
 {
   "name": "mui-omni-grid",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A free, open-source, production-grade React & MUI Data Grid library providing Community, Pro, and Premium features behind a familiar MUI X-compatible interface.",
   "type": "module",
   "main": "./dist/mui-omni-grid.es.js",
