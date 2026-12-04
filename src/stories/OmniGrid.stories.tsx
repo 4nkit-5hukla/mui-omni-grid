@@ -1,25 +1,18 @@
 import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  LinearProgress,
+  Stack,
+  Typography,
+} from "@mui/material";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { OmniGrid } from "../components/OmniGrid";
 import type { GridApi, GridColDef, GridDataSource } from "../engine/types";
-
-const meta: Meta<typeof OmniGrid<Employee>> = {
-  title: "Components/OmniGrid",
-  component: OmniGrid,
-  tags: ["autodocs"],
-  parameters: {
-    docs: {
-      description: {
-        component:
-          "A production-grade React & MUI Data Grid with virtualization, pinning, tree data, row grouping, aggregation, master-detail, cell range selection, inline editing, and CSV/Excel/Print export.",
-      },
-    },
-  },
-};
-
-export default meta;
-type Story = StoryObj<typeof OmniGrid<Employee>>;
 
 interface Employee {
   id: number;
@@ -76,6 +69,116 @@ const COLUMNS: GridColDef<Employee>[] = [
   { field: "joined", headerName: "Joined", width: 130, type: "date" },
 ];
 
+const meta: Meta<typeof OmniGrid<Employee>> = {
+  title: "Components/OmniGrid",
+  component: OmniGrid,
+  tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "A production-grade React & MUI Data Grid with virtualization, column/row pinning, tree data, row grouping, aggregation, master-detail panels, cell range selection, inline editing, and CSV/Excel/Print export.",
+      },
+    },
+  },
+  argTypes: {
+    rows: {
+      description: "Array of row data objects. Each row requires a unique `id` or `getRowId`.",
+      table: { category: "Data" },
+    },
+    columns: {
+      description: "Column definitions (`GridColDef[]`) controlling field mapping, sizing, formatting, sorting, filtering, and editing.",
+      table: { category: "Data" },
+    },
+    loading: {
+      control: "boolean",
+      description: "Displays the loading overlay when `true`.",
+      table: { category: "Data", defaultValue: { summary: "false" } },
+    },
+    density: {
+      control: "select",
+      options: ["compact", "standard", "comfortable"],
+      description: "Controls row and header vertical spacing.",
+      table: { category: "Layout", defaultValue: { summary: '"standard"' } },
+    },
+    autoHeight: {
+      control: "boolean",
+      description: "Sizes the grid height automatically to fit all rows.",
+      table: { category: "Layout", defaultValue: { summary: "false" } },
+    },
+    showCellVerticalBorder: {
+      control: "boolean",
+      description: "Renders vertical borders between body cells.",
+      table: { category: "Layout", defaultValue: { summary: "false" } },
+    },
+    showColumnVerticalBorder: {
+      control: "boolean",
+      description: "Renders vertical borders between column headers.",
+      table: { category: "Layout", defaultValue: { summary: "false" } },
+    },
+    showToolbar: {
+      control: "boolean",
+      description: "Shows the built-in toolbar (Columns, Filters, Density, Export, Quick Filter).",
+      table: { category: "Toolbar & Footer", defaultValue: { summary: "false" } },
+    },
+    hideFooter: {
+      control: "boolean",
+      description: "Hides the entire footer bar.",
+      table: { category: "Toolbar & Footer", defaultValue: { summary: "false" } },
+    },
+    pagination: {
+      control: "boolean",
+      description: "Enables client-side or server-side pagination.",
+      table: { category: "Pagination", defaultValue: { summary: "false" } },
+    },
+    checkboxSelection: {
+      control: "boolean",
+      description: "Adds a leading checkbox column for multi-row selection.",
+      table: { category: "Selection", defaultValue: { summary: "false" } },
+    },
+    cellSelection: {
+      control: "boolean",
+      description: "Enables rectangular cell range selection via click, Shift+click, or drag.",
+      table: { category: "Selection", defaultValue: { summary: "false" } },
+    },
+    headerFilters: {
+      control: "boolean",
+      description: "Renders inline filter inputs beneath every column header.",
+      table: { category: "Filtering & Sorting", defaultValue: { summary: "false" } },
+    },
+    disableColumnSorting: {
+      control: "boolean",
+      description: "Disables sorting across all columns.",
+      table: { category: "Filtering & Sorting", defaultValue: { summary: "false" } },
+    },
+    disableColumnFilter: {
+      control: "boolean",
+      description: "Disables filtering across all columns.",
+      table: { category: "Filtering & Sorting", defaultValue: { summary: "false" } },
+    },
+    treeData: {
+      control: "boolean",
+      description: "Enables hierarchical tree rendering using `getTreeDataPath`.",
+      table: { category: "Hierarchy & Grouping", defaultValue: { summary: "false" } },
+    },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof OmniGrid<Employee>>;
+
+export const BasicUsage: Story = {
+  args: {
+    rows: EMPLOYEES.slice(0, 12),
+    columns: COLUMNS,
+    pagination: true,
+    checkboxSelection: true,
+    initialState: {
+      pagination: { paginationModel: { page: 0, pageSize: 5 } },
+    },
+  },
+};
+
 export const KitchenSink: Story = {
   args: {
     rows: EMPLOYEES,
@@ -89,6 +192,30 @@ export const KitchenSink: Story = {
       pagination: { paginationModel: { page: 0, pageSize: 25 } },
       pinnedColumns: { left: ["name"], right: ["salary"] },
       aggregation: { model: { salary: "avg" } },
+    },
+  },
+};
+
+export const SortingAndFiltering: Story = {
+  args: {
+    rows: EMPLOYEES.slice(0, 40),
+    columns: COLUMNS,
+    showToolbar: true,
+    headerFilters: true,
+    pagination: true,
+    initialState: {
+      sorting: {
+        sortModel: [
+          { field: "department", sort: "asc" },
+          { field: "salary", sort: "desc" },
+        ],
+      },
+      filter: {
+        filterModel: {
+          items: [{ field: "salary", operator: ">", value: 90000 }],
+        },
+      },
+      pagination: { paginationModel: { page: 0, pageSize: 10 } },
     },
   },
 };
@@ -111,6 +238,16 @@ export const InlineEditing: Story = {
         />
       </Stack>
     );
+  },
+};
+
+export const CellRangeSelection: Story = {
+  args: {
+    rows: EMPLOYEES.slice(0, 15),
+    columns: COLUMNS,
+    cellSelection: true,
+    showToolbar: true,
+    showCellVerticalBorder: true,
   },
 };
 
@@ -239,7 +376,7 @@ export const ServerSideDataSource: Story = {
     const dataSource: GridDataSource<Employee> = {
       getRows: async ({ paginationModel, sortModel }) => {
         await new Promise((r) => setTimeout(r, 350));
-        let data = [...EMPLOYEES];
+        const data = [...EMPLOYEES];
         if (sortModel.length > 0) {
           const { field, sort } = sortModel[0];
           data.sort((a: any, b: any) => {
@@ -268,6 +405,66 @@ export const ServerSideDataSource: Story = {
         }}
       />
     );
+  },
+};
+
+export const CustomCellsAndActions: Story = {
+  render: () => {
+    const [rows, setRows] = useState(EMPLOYEES.slice(0, 8));
+    const customCols: GridColDef<Employee>[] = [
+      { field: "id", headerName: "ID", width: 65, type: "number" },
+      { field: "name", headerName: "Employee", width: 160 },
+      {
+        field: "department",
+        headerName: "Department",
+        width: 140,
+        renderCell: ({ value }) => (
+          <Chip label={String(value)} size="small" color="primary" variant="outlined" />
+        ),
+      },
+      {
+        field: "salary",
+        headerName: "Salary Band",
+        width: 170,
+        type: "number",
+        renderCell: ({ value }) => {
+          const pct = Math.min(100, Math.round((Number(value) / 165000) * 100));
+          return (
+            <Stack spacing={0.5} sx={{ width: "100%" }}>
+              <Typography variant="caption">${Number(value).toLocaleString()}</Typography>
+              <LinearProgress variant="determinate" value={pct} sx={{ height: 5, borderRadius: 3 }} />
+            </Stack>
+          );
+        },
+      },
+      {
+        field: "actions",
+        headerName: "Actions",
+        type: "actions",
+        width: 110,
+        getActions: ({ id }) => [
+          <Button
+            key="edit"
+            size="small"
+            sx={{ minWidth: 0, p: 0.5 }}
+            onClick={() => alert(`Inspecting employee #${id}`)}
+          >
+            <EditIcon fontSize="small" />
+          </Button>,
+          <Button
+            key="delete"
+            size="small"
+            color="error"
+            sx={{ minWidth: 0, p: 0.5 }}
+            onClick={() => setRows((prev) => prev.filter((r) => r.id !== id))}
+          >
+            <DeleteOutlineIcon fontSize="small" />
+          </Button>,
+        ],
+      },
+    ];
+
+    return <OmniGrid rows={rows} columns={customCols} density="comfortable" />;
   },
 };
 

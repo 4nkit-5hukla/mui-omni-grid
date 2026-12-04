@@ -1,0 +1,63 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import * as OmniGridStories from "../OmniGrid.stories";
+
+<Meta title="Documentation/Grouping, Tree Data & Details" />
+
+# Grouping, Tree Data & Master-Detail
+
+## Row Grouping & Aggregation
+
+Group rows dynamically by one or more fields via `rowGroupingModel` (or via the column menu → **Group by ...**). Combine with `aggregationModel` to compute group-level and footer-level summaries.
+
+### Built-in Aggregation Functions
+
+| Key | Label | Behavior |
+| :--- | :--- | :--- |
+| `'sum'` | Sum | Total of all finite numeric values in the column. |
+| `'avg'` | Avg | Arithmetic mean, formatted to 2 decimal places. |
+| `'min'` | Min | Minimum numeric value. |
+| `'max'` | Max | Maximum numeric value. |
+| `'size'` | Count | Number of non-empty values. |
+
+You can also register custom aggregators via `aggregationFunctions={{ weightedAvg: { label: 'Weighted', apply: ({ values }) => ... } }}`.
+
+<Canvas of={OmniGridStories.RowGroupingAndAggregation} />
+
+```tsx
+<OmniGrid
+  rows={rows}
+  columns={columns}
+  showToolbar
+  rowGroupingModel={["department"]}
+  aggregationModel={{ salary: "sum", active: "size" }}
+  defaultGroupingExpansionDepth={1}
+/>
+```
+
+---
+
+## Tree Data
+
+Enable `treeData` and supply `getTreeDataPath={(row) => string[]}` to render nested hierarchies (org charts, file trees, categories) with automatic expand/collapse toggles and optional descendant aggregations.
+
+<Canvas of={OmniGridStories.TreeDataHierarchy} />
+
+```tsx
+<OmniGrid
+  rows={treeRows}
+  columns={columns}
+  treeData
+  getTreeDataPath={(row) => row.hierarchy}
+  defaultGroupingExpansionDepth={-1} // expand all levels by default
+  aggregationModel={{ headcount: "sum" }}
+  groupingColDef={{ headerName: "Organization", width: 260 }}
+/>
+```
+
+---
+
+## Master-Detail Panels
+
+Provide `getDetailPanelContent={({ row }) => ReactNode}` to render an expandable detail drawer directly beneath any row. Control expansion programmatically with `detailPanelExpandedRowIds` and `onDetailPanelExpandedRowIdsChange`, or via `apiRef.current.toggleDetailPanel(id)`.
+
+<Canvas of={OmniGridStories.MasterDetail} />

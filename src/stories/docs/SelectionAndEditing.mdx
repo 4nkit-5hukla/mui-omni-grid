@@ -1,0 +1,59 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import * as OmniGridStories from "../OmniGrid.stories";
+
+<Meta title="Documentation/Selection & Editing" />
+
+# Selection & Editing
+
+## Row Selection
+
+- **Click selection**: Enabled by default (`disableRowSelectionOnClick` disables row-click toggling).
+- **Checkbox selection**: Pass `checkboxSelection` to render a sticky leading checkbox column with Select All / Indeterminate header support.
+- **Single-row mode**: Pass `disableMultipleRowSelection` to restrict selection to one row at a time.
+- **Conditional selectability**: Pass `isRowSelectable={(params) => params.row.active}` to prevent selection of specific rows.
+- **Controlled selection**: Use `rowSelectionModel` (`GridRowId[]`) and `onRowSelectionModelChange`.
+
+---
+
+## Cell Range Selection & Clipboard Copy
+
+Enable `cellSelection` to let users select individual cells or rectangular cell ranges:
+
+- **Click** a cell to focus and select it.
+- **Shift + Click** another cell to select the rectangular range between anchor and target.
+- **Click & drag** across cells to sweep-select a range.
+- **Copy (`Ctrl+C` / `Cmd+C`)** or right-click → **Copy selection** to copy the selected cells (or selected rows) as tab-separated values (`TSV`).
+
+<Canvas of={OmniGridStories.CellRangeSelection} />
+
+---
+
+## Inline Cell Editing
+
+Mark any column `editable: true` to allow double-click inline editing. Built-in editors automatically adapt to `colDef.type`:
+
+- `'string'` → Text input
+- `'number'` → Numeric input (automatically parsed to `number | null`)
+- `'date'` → Date picker input
+- `'boolean'` → Checkbox toggle
+- `'singleSelect'` → MUI `Select` dropdown populated from `valueOptions`
+- Custom editor → Provide `renderEditCell={(params) => <CustomInput ... />}`
+
+Press `Enter` (or blur) to commit, or `Escape` to cancel and revert. Handle persistence cleanly with `processRowUpdate`:
+
+<Canvas of={OmniGridStories.InlineEditing} />
+
+```tsx
+<OmniGrid
+  rows={rows}
+  columns={columns}
+  isCellEditable={(params) => params.row.active}
+  processRowUpdate={async (newRow, oldRow) => {
+    const saved = await api.saveEmployee(newRow);
+    return saved; // return the persisted row, or throw to reject
+  }}
+  onProcessRowUpdateError={(error) => {
+    console.error("Failed to save row:", error);
+  }}
+/>
+```

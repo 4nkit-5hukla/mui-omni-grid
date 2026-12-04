@@ -1,0 +1,64 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import * as OmniGridStories from "../OmniGrid.stories";
+
+<Meta title="Documentation/Sorting & Filtering" />
+
+# Sorting & Filtering
+
+## Sorting
+
+Click any sortable column header to cycle through **Ascending → Descending → Unsorted**.
+
+- **Multi-column sorting**: Hold `Shift` while clicking additional column headers to sort by multiple fields in priority order (numbered badges indicate sort precedence).
+- **Controlled sorting**: Pass `sortModel` and `onSortModelChange` (`Array<{ field, sort: 'asc' | 'desc' }>`).
+- **Server-side sorting**: Set `sortingMode="server"` (or pass a `dataSource`) to delegate sorting to your backend.
+- **Custom comparator**: Provide `sortComparator: (v1, v2, row1, row2) => number` on any `GridColDef`.
+
+---
+
+## Filtering
+
+`OmniGrid` supports three complementary filtering modes that can be used together:
+
+1. **Multi-Criteria Filter Panel**: Open **Filters** in the toolbar to combine multiple rules with `AND` / `OR` logic (`filterModel.logicOperator`).
+2. **Quick Filter**: Type space-separated tokens into the toolbar search input (`filterModel.quickFilterValues`) to match across all filterable columns.
+3. **Header Filters**: Enable `headerFilters` to render inline filter inputs directly beneath each column header.
+
+<Canvas of={OmniGridStories.SortingAndFiltering} />
+
+---
+
+## Built-in Filter Operators by Column Type
+
+| Column `type` | Available Operators |
+| :--- | :--- |
+| `'string'` (default) | `contains`, `equals`, `startsWith`, `endsWith`, `isEmpty`, `isNotEmpty`, `isAnyOf` |
+| `'number'` | `=`, `!=`, `>`, `>=`, `<`, `<=`, `isEmpty`, `isNotEmpty` |
+| `'date'` / `'dateTime'` | `is`, `not`, `after`, `onOrAfter`, `before`, `onOrBefore`, `isEmpty`, `isNotEmpty` |
+| `'boolean'` | `is` (`true` / `false`) |
+| `'singleSelect'` | `is`, `not`, `isAnyOf` |
+
+### Custom Filter Operators
+
+Override or extend operators on any column with `filterOperators`:
+
+```tsx
+const columns: GridColDef[] = [
+  {
+    field: "score",
+    headerName: "Score",
+    type: "number",
+    filterOperators: [
+      {
+        label: "Above threshold",
+        value: "above",
+        getApplyFilterFn: (item) => {
+          if (item.value === "" || item.value == null) return null;
+          const min = Number(item.value);
+          return (value) => Number(value) > min;
+        },
+      },
+    ],
+  },
+];
+```

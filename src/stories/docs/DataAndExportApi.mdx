@@ -1,0 +1,103 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import * as OmniGridStories from "../OmniGrid.stories";
+
+<Meta title="Documentation/Server Data, Export & API" />
+
+# Server Data, Export & Imperative API
+
+## Server-Side `dataSource`
+
+Pass a `dataSource` object implementing `getRows({ paginationModel, sortModel, filterModel })` to load rows asynchronously from any REST or GraphQL endpoint. `OmniGrid` automatically manages loading state and triggers refetches when pagination, sorting, or filters change.
+
+<Canvas of={OmniGridStories.ServerSideDataSource} />
+
+```tsx
+const dataSource: GridDataSource<Employee> = {
+  getRows: async ({ paginationModel, sortModel, filterModel }) => {
+    const res = await fetch("/api/employees", {
+      method: "POST",
+      body: JSON.stringify({ paginationModel, sortModel, filterModel }),
+    });
+    return res.json(); // { rows: Employee[], rowCount: number }
+  },
+};
+
+<OmniGrid rows={[]} columns={columns} pagination dataSource={dataSource} />
+```
+
+---
+
+## Built-in Export & Imperative `apiRef`
+
+`OmniGrid` includes zero-dependency exporters accessible from the toolbar **Export** menu, right-click context menu, or `apiRef`:
+
+- **CSV** (`exportDataAsCsv` / `getDataAsCsv`): RFC 4180 compliant with optional UTF-8 BOM, custom delimiters, and column filtering.
+- **Excel `.xlsx`** (`exportDataAsExcel`): Native OOXML SpreadsheetML `.xlsx` archive generated in pure TypeScript.
+- **Print** (`exportDataAsPrint`): Opens a clean formatted print view.
+
+<Canvas of={OmniGridStories.ImperativeApiAndExport} />
+
+---
+
+## Complete `GridApi` Reference (`apiRef`)
+
+| Category | Method | Description |
+| :--- | :--- | :--- |
+| **Rows** | `getRow(id)` | Returns the row object for `id`, or `null`. |
+| **Rows** | `getAllRowIds()` | Returns all resolved row IDs. |
+| **Rows** | `getSelectedRows()` | Returns `Map<GridRowId, GridValidRowModel>` of selected rows. |
+| **Rows** | `updateRows(updates)` | Applies partial row updates in-memory by `id`. |
+| **Columns** | `getVisibleColumns()` / `getAllColumns()` | Returns visible or all column definitions. |
+| **Columns** | `setColumnVisibility(field, isVisible)` | Shows or hides a column. |
+| **Columns** | `setColumnWidth(field, width)` | Programmatically updates a column's pixel width. |
+| **Columns** | `setColumnOrder(fields)` | Reorders columns by field array. |
+| **Columns** | `pinColumn(field, 'left' \| 'right' \| null)` | Pins or unpins a column. |
+| **State** | `setSortModel(model)` / `setFilterModel(model)` | Updates sort or filter models. |
+| **State** | `setQuickFilterValues(values)` | Updates quick search tokens. |
+| **State** | `setPaginationModel(model)` / `setPage(n)` / `setPageSize(n)` | Controls pagination state. |
+| **State** | `setRowGroupingModel(model)` / `setAggregationModel(model)` | Controls row grouping and aggregations. |
+| **State** | `setDensity(density)` | Switches between `'compact'`, `'standard'`, `'comfortable'`. |
+| **Selection** | `selectRow(id, selected?, reset?)` / `selectRows(ids, selected?, reset?)` | Updates row selection. |
+| **Expansion** | `toggleRowExpansion(id)` / `toggleDetailPanel(id)` | Toggles group/tree nodes or detail panels. |
+| **Editing** | `startCellEditMode({ id, field })` / `stopCellEditMode(...)` | Starts or commits/cancels cell editing. |
+| **Export** | `exportDataAsCsv(opts?)` / `exportDataAsExcel(opts?)` / `exportDataAsPrint(opts?)` | Triggers file downloads or print dialog. |
+| **Clipboard** | `copySelectedToClipboard()` | Copies selected rows or cell range as TSV. |
+| **Scroll** | `scrollToIndexes({ rowIndex?, colIndex? })` | Scrolls viewport to a target row index. |
+
+---
+
+## Custom Slots (`slots` & `slotProps`)
+
+Replace built-in UI slots without losing engine wiring:
+
+```tsx
+<OmniGrid
+  rows={rows}
+  columns={columns}
+  slots={{
+    toolbar: CustomToolbar,
+    footer: CustomFooter,
+    pagination: CustomPagination,
+    loadingOverlay: CustomSpinner,
+    noRowsOverlay: CustomEmptyState,
+    noResultsOverlay: CustomNoMatches,
+  }}
+  slotProps={{
+    toolbar: { title: "Employee Directory" },
+  }}
+/>
+```
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `ArrowUp` / `ArrowDown` / `ArrowLeft` / `ArrowRight` | Move cell focus |
+| `Double-click` on editable cell | Enter edit mode |
+| `Enter` | Commit cell edit |
+| `Escape` | Cancel edit and discard changes |
+| `Ctrl+C` / `Cmd+C` | Copy selected rows or cell range to clipboard |
+| `Shift+Click` header | Add/toggle secondary column sort |
+| `Shift+Click` / drag cells (`cellSelection`) | Select rectangular cell range |

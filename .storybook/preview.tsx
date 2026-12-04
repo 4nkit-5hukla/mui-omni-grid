@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import type { Preview, StoryFn, StoryContext } from "@storybook/react";
 import { ThemeProvider, createTheme, CssBaseline, Box } from "@mui/material";
 
@@ -20,6 +20,7 @@ export const globalTypes = {
 
 const withMuiTheme = (Story: StoryFn, context: StoryContext) => {
   const mode = (context.globals.themeMode as "light" | "dark") || "light";
+  const isDocs = context.viewMode === "docs";
 
   const theme = useMemo(
     () =>
@@ -46,12 +47,12 @@ const withMuiTheme = (Story: StoryFn, context: StoryContext) => {
 
   return (
     <ThemeProvider theme={theme}>
-      <CssBaseline />
+      {!isDocs && <CssBaseline />}
       <Box
         sx={{
-          minHeight: "100vh",
-          p: 3,
-          bgcolor: "background.default",
+          minHeight: isDocs ? "auto" : "100vh",
+          p: isDocs ? 1.5 : 3,
+          bgcolor: isDocs ? "transparent" : "background.default",
           color: "text.primary",
           boxSizing: "border-box",
         }}
@@ -66,6 +67,30 @@ const preview: Preview = {
   decorators: [withMuiTheme],
   parameters: {
     layout: "fullscreen",
+    options: {
+      storySort: {
+        order: [
+          "Documentation",
+          [
+            "Introduction",
+            "Rows & Columns",
+            "Sorting & Filtering",
+            "Selection & Editing",
+            "Grouping, Tree Data & Details",
+            "Server Data, Export & API",
+          ],
+          "Components",
+          ["OmniGrid"],
+        ],
+      },
+    },
+    docs: {
+      toc: {
+        contentsSelector: ".sbdocs-content",
+        headingSelector: "h2, h3",
+        title: "On this page",
+      },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,

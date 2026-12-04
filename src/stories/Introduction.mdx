@@ -1,24 +1,33 @@
-import { Meta } from "@storybook/blocks";
+import { Canvas, Controls, Meta } from "@storybook/blocks";
+import * as OmniGridStories from "./OmniGrid.stories";
 
-<Meta title="Documentation/Introduction" />
+<Meta title="Documentation/Introduction" of={OmniGridStories} />
 
-# mui-omni-grid
+# React Data Grid (`mui-omni-grid`)
 
-**`mui-omni-grid`** is a free, open-source, zero-runtime-dependency React & Material UI (MUI) Data Grid library.
+A fast, extensible, zero-runtime-dependency React & Material UI Data Grid library with full TypeScript support, built-in virtualization, inline editing, row grouping, aggregation, tree data, master-detail panels, pinning, and native CSV / Excel / Print export.
 
-- **Convenient Exports**: Exports `OmniGrid` as well as `DataGrid`.
-- **Zero Runtime Dependencies**: Only `react`, `react-dom`, `@mui/material`, `@mui/icons-material`, and `@emotion/*` as peer dependencies.
-- **MUI Native Theming**: Adapts automatically to light/dark MUI themes, `sx` overrides, and density modes.
+---
+
+## Key Capabilities
+
+- **Data Management**: Multi-column sorting, multi-criteria `AND`/`OR` filtering, quick search, header filters, client & server pagination, and async `dataSource` lazy loading.
+- **Layout & Pinning**: Left/right pinned columns, top/bottom pinned rows, multi-level column group headers, drag-to-reorder columns, drag-to-resize columns, and three density presets (`compact`, `standard`, `comfortable`).
+- **Hierarchy & Analytics**: Tree data hierarchies, multi-level row grouping, built-in and custom aggregations (`sum`, `avg`, `min`, `max`, `size`), and expandable Master-Detail panels.
+- **Interaction & Export**: Checkbox selection, rectangular cell range selection, inline cell editing (`text`, `number`, `boolean`, `singleSelect`, `date`, custom editors), clipboard TSV copy (`Ctrl/Cmd+C`), context menu, and zero-dependency CSV, OOXML `.xlsx`, and Print export.
+- **MUI Native**: Styled directly with `@mui/material` theme tokens, automatic light/dark mode support, `sx` overrides, and customizable `slots` / `slotProps`.
 
 ---
 
 ## Installation
 
+Install `mui-omni-grid` using your package manager:
+
 ```bash
 npm install mui-omni-grid
 ```
 
-Ensure peer dependencies are installed:
+Make sure the required peer dependencies are installed in your project:
 
 ```bash
 npm install @mui/material @mui/icons-material @emotion/react @emotion/styled react react-dom
@@ -26,12 +35,16 @@ npm install @mui/material @mui/icons-material @emotion/react @emotion/styled rea
 
 ---
 
-## Quick Start
+## Basic Usage
+
+Render `OmniGrid` (or the `DataGrid` alias) by passing `rows` and `columns`. Every row requires a unique `id` field (or a custom `getRowId` accessor).
+
+<Canvas of={OmniGridStories.BasicUsage} />
 
 ```tsx
 import { OmniGrid, type GridColDef } from "mui-omni-grid";
 
-interface User {
+interface Employee {
   id: number;
   name: string;
   department: string;
@@ -39,7 +52,7 @@ interface User {
   active: boolean;
 }
 
-const columns: GridColDef<User>[] = [
+const columns: GridColDef<Employee>[] = [
   { field: "id", headerName: "ID", width: 70, type: "number" },
   { field: "name", headerName: "Name", width: 160, editable: true },
   {
@@ -47,28 +60,31 @@ const columns: GridColDef<User>[] = [
     headerName: "Department",
     width: 150,
     type: "singleSelect",
-    valueOptions: ["Engineering", "Product", "Design", "Sales"],
+    valueOptions: ["Engineering", "Product", "Design", "Sales", "Operations"],
     editable: true,
   },
-  { field: "salary", headerName: "Salary", width: 130, type: "number", editable: true },
+  {
+    field: "salary",
+    headerName: "Salary",
+    width: 130,
+    type: "number",
+    editable: true,
+    valueFormatter: (value) =>
+      typeof value === "number" ? `$${value.toLocaleString()}` : "",
+  },
   { field: "active", headerName: "Active", width: 100, type: "boolean", editable: true },
 ];
 
-const rows: User[] = [
-  { id: 1, name: "Alice", department: "Engineering", salary: 120000, active: true },
-  { id: 2, name: "Bob", department: "Sales", salary: 95000, active: false },
-];
-
-export default function App() {
+export default function App({ rows }: { rows: Employee[] }) {
   return (
     <OmniGrid
       rows={rows}
       columns={columns}
       pagination
       checkboxSelection
-      showToolbar
-      cellSelection
-      aggregationModel={{ salary: "sum" }}
+      initialState={{
+        pagination: { paginationModel: { page: 0, pageSize: 5 } },
+      }}
     />
   );
 }
@@ -76,56 +92,16 @@ export default function App() {
 
 ---
 
-## Feature Matrix
+## Full-Featured Playground
 
-| Feature | Props / API |
-| :--- | :--- |
-| Sorting (single & multi-column via Shift+click) | `sortModel`, `onSortModelChange`, `sortingMode` |
-| Filtering (multi-item AND/OR, quick filter, type-aware operators) | `filterModel`, `onFilterModelChange`, `filterMode` |
-| Pagination (client & server) | `pagination`, `paginationModel`, `pageSizeOptions`, `rowCount` |
-| Row & Checkbox Selection | `checkboxSelection`, `rowSelectionModel`, `isRowSelectable` |
-| Inline Cell Editing | `editable`, `processRowUpdate`, `renderEditCell` |
-| Density & Styling | `density` (`compact` / `standard` / `comfortable`), `sx` |
-| Custom Slots | `slots`, `slotProps` (`toolbar`, `footer`, `pagination`, overlays) |
-| Row Virtualization | Built-in (`rowBufferPx`, `disableVirtualization`) |
-| Column Pinning (left / right) | `pinnedColumns`, `onPinnedColumnsChange` |
-| Row Pinning (top / bottom) | `pinnedRows` (`{ top, bottom }`) |
-| Column Resizing & Drag Reordering | Built-in (`disableColumnResize`, `disableColumnReorder`) |
-| Column Grouping Headers | `columnGroupingModel` |
-| Header Filters | `headerFilters` |
-| Tree Data | `treeData`, `getTreeDataPath`, `groupingColDef` |
-| Master-Detail Panels | `getDetailPanelContent`, `detailPanelExpandedRowIds` |
-| Server Data Source (Lazy Loading) | `dataSource`, `onDataSourceError` |
-| Row Grouping | `rowGroupingModel`, `onRowGroupingModelChange` |
-| Aggregation (`sum`, `avg`, `min`, `max`, `size`, custom) | `aggregationModel`, `aggregationFunctions` |
-| Cell Range Selection (click, Shift+click, drag) | `cellSelection`, `cellSelectionModel` |
-| Clipboard Copy & Context Menu | `Ctrl/Cmd+C`, `clipboardCopyCellDelimiter`, right-click menu |
-| CSV, OOXML Excel (`.xlsx`), & Print Export | Toolbar Export menu or `apiRef.current.exportDataAs*()` |
+This interactive demo combines the toolbar (Columns panel, Filter builder, Density switcher, Export menu, Quick Filter), header filters, pinned left/right columns, cell range selection, checkbox selection, pagination, and footer aggregation.
+
+<Canvas of={OmniGridStories.KitchenSink} />
 
 ---
 
-## Imperative `apiRef` Reference
+## Interactive Props Reference
 
-Pass `apiRef = useRef<GridApi | null>(null)` to access imperative methods:
+Use the controls below to inspect `OmniGrid` props, defaults, and live behavior:
 
-- **Rows**: `getRow(id)`, `getAllRowIds()`, `getSelectedRows()`, `updateRows(updates)`
-- **Columns**: `getVisibleColumns()`, `getAllColumns()`, `setColumnVisibility(field, visible)`, `setColumnWidth(field, width)`, `setColumnOrder(fields)`, `pinColumn(field, side)`
-- **Models**: `setSortModel(model)`, `setFilterModel(model)`, `setQuickFilterValues(values)`, `setPaginationModel(model)`, `setPage(page)`, `setPageSize(size)`, `setRowGroupingModel(model)`, `setAggregationModel(model)`, `setDensity(density)`
-- **Selection & Expansion**: `selectRow(id, selected, reset)`, `selectRows(ids, selected, reset)`, `toggleRowExpansion(id)`, `toggleDetailPanel(id)`
-- **Editing**: `startCellEditMode({ id, field })`, `stopCellEditMode({ id, field, ignoreModifications })`, `setEditCellValue({ id, field, value })`
-- **Export & Clipboard**: `exportDataAsCsv(opts)`, `getDataAsCsv(opts)`, `exportDataAsExcel(opts)`, `exportDataAsPrint(opts)`, `copySelectedToClipboard()`
-- **Scroll**: `scrollToIndexes({ rowIndex, colIndex })`
-
----
-
-## Keyboard Shortcuts
-
-| Shortcut | Action |
-| :--- | :--- |
-| `ArrowUp` / `ArrowDown` / `ArrowLeft` / `ArrowRight` | Navigate focused cell |
-| `Double-click` on editable cell | Enter edit mode |
-| `Enter` | Commit cell edit |
-| `Escape` | Cancel cell edit (discard changes) |
-| `Ctrl+C` / `Cmd+C` | Copy selected rows or cell range as TSV to clipboard |
-| `Shift+Click` column header | Multi-column sort |
-| `Shift+Click` or drag cells (with `cellSelection`) | Select rectangular cell range |
+<Controls of={OmniGridStories.BasicUsage} />

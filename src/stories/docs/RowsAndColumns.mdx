@@ -1,0 +1,91 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import * as OmniGridStories from "../OmniGrid.stories";
+
+<Meta title="Documentation/Rows & Columns" />
+
+# Rows & Columns
+
+## Row Definitions
+
+Each item in the `rows` array represents a horizontal record. By default, `OmniGrid` reads `row.id` as the unique identifier.
+
+### Custom Row Identifiers (`getRowId`)
+
+If your dataset uses another unique key (such as `_id` or `uuid`), pass `getRowId`:
+
+```tsx
+<OmniGrid
+  rows={records}
+  columns={columns}
+  getRowId={(row) => row.uuid}
+/>
+```
+
+> **Performance tip:** Define static `rows`, `columns`, and `getRowId` outside the render function or wrap them in `useMemo` / `useCallback` to avoid unnecessary pipeline recomputations.
+
+---
+
+## Column Definitions (`GridColDef`)
+
+Columns are configured through an array of `GridColDef<R>` objects.
+
+| Property | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `field` | `string` | **Required** | Key on the row object (or virtual identifier for computed/action columns). |
+| `headerName` | `string` | `field` | Label rendered in the column header. |
+| `description` | `string` | — | Tooltip description shown on header hover. |
+| `type` | `'string' \| 'number' \| 'date' \| 'dateTime' \| 'boolean' \| 'singleSelect' \| 'actions'` | `'string'` | Controls default alignment, filter operators, formatting, and cell editor. |
+| `width` | `number` | `120` | Fixed column width in pixels. |
+| `minWidth` / `maxWidth` | `number` | `60` / — | Lower and upper bounds applied during flex sizing and resizing. |
+| `flex` | `number` | — | Proportional flex weight used to distribute remaining viewport width. |
+| `align` / `headerAlign` | `'left' \| 'center' \| 'right'` | `'right'` for `number`, else `'left'` | Horizontal alignment of cells and header text. |
+| `sortable` / `filterable` / `editable` | `boolean` | `true` / `true` / `false` | Enables sorting, filtering, or inline editing per column. |
+| `hideable` / `pinnable` / `resizable` / `groupable` | `boolean` | `true` | Controls column visibility panel, pinning, drag resize, and row grouping. |
+| `valueGetter` | `(value, row, column) => any` | — | Derives or transforms the raw value before sorting, filtering, and rendering. |
+| `valueFormatter` | `(value, row, column) => string` | — | Formats the value for display, CSV/Excel export, and clipboard copy without altering sort/filter values. |
+| `valueParser` | `(value, row, column) => V` | — | Parses user input from an editor before committing to `valueSetter`. |
+| `valueSetter` | `(value, row, column) => R` | — | Returns an updated row object when an edit commits. |
+| `renderCell` | `(params) => ReactNode` | — | Renders custom JSX inside the cell. |
+| `renderEditCell` | `(params) => ReactNode` | — | Renders a custom inline editor component when the cell is in edit mode. |
+| `getActions` | `(params) => ReactNode[]` | — | Returns action buttons for `type: 'actions'` columns. |
+
+---
+
+## Custom Cell Rendering & Action Columns
+
+Use `renderCell` for custom badges, progress indicators, or rich layouts, and `type: 'actions'` with `getActions` for row-level actions.
+
+<Canvas of={OmniGridStories.CustomCellsAndActions} />
+
+```tsx
+const columns: GridColDef<Employee>[] = [
+  {
+    field: "department",
+    headerName: "Department",
+    width: 140,
+    renderCell: ({ value }) => (
+      <Chip label={String(value)} size="small" color="primary" variant="outlined" />
+    ),
+  },
+  {
+    field: "actions",
+    headerName: "Actions",
+    type: "actions",
+    width: 110,
+    getActions: ({ id }) => [
+      <Button key="edit" size="small" onClick={() => inspect(id)}>Edit</Button>,
+      <Button key="del" size="small" color="error" onClick={() => remove(id)}>Delete</Button>,
+    ],
+  },
+];
+```
+
+---
+
+## Column Grouping & Pinning (Columns + Rows)
+
+- **Column Pinning**: Pass `pinnedColumns={{ left: ['id', 'name'], right: ['salary'] }}` or let users pin/unpin from the column menu or Columns popover.
+- **Row Pinning**: Pass `pinnedRows={{ top: [...], bottom: [...] }}` to keep summary or benchmark rows anchored outside scrolling and pagination.
+- **Column Grouping Headers**: Group related columns under shared multi-column headers using `columnGroupingModel`.
+
+<Canvas of={OmniGridStories.PinnedRowsAndColumnGroups} />
