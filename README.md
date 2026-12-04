@@ -1,7 +1,5 @@
 # mui-omni-grid
 
-> A free, open-source, zero-dependency React & MUI Data Grid library providing **Community**, **Pro**, and **Premium** capabilities behind a familiar MUI X-compatible interface (`OmniGrid`, `DataGrid`, `DataGridPro`, `DataGridPremium`).
-
 [![npm version](https://img.shields.io/npm/v/mui-omni-grid.svg)](https://www.npmjs.com/package/mui-omni-grid)
 [![CI](https://github.com/4nkit-5hukla/mui-omni-grid/actions/workflows/ci.yml/badge.svg)](https://github.com/4nkit-5hukla/mui-omni-grid/actions/workflows/ci.yml)
 [![Publish to npm](https://github.com/4nkit-5hukla/mui-omni-grid/actions/workflows/publish-npm.yml/badge.svg)](https://github.com/4nkit-5hukla/mui-omni-grid/actions/workflows/publish-npm.yml)

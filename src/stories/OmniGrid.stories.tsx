@@ -1,12 +1,21 @@
+import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
-import { Box, Chip, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Stack, Typography } from "@mui/material";
 import { OmniGrid } from "../components/OmniGrid";
-import type { GridColDef } from "../engine/types";
+import type { GridApi, GridColDef, GridDataSource } from "../engine/types";
 
 const meta: Meta<typeof OmniGrid<Employee>> = {
   title: "Components/OmniGrid",
   component: OmniGrid,
   tags: ["autodocs"],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          "Drop-in React & MUI Data Grid supporting Community, Pro, and Premium features (virtualization, pinning, tree data, row grouping, aggregation, master-detail, cell range selection, inline editing, and CSV/Excel/Print export).",
+      },
+    },
+  },
 };
 
 export default meta;
@@ -84,6 +93,27 @@ export const KitchenSink: Story = {
   },
 };
 
+export const InlineEditing: Story = {
+  render: () => {
+    const [lastUpdate, setLastUpdate] = useState<string | null>(null);
+    return (
+      <Stack spacing={2}>
+        {lastUpdate && <Alert severity="success">{lastUpdate}</Alert>}
+        <OmniGrid
+          rows={EMPLOYEES.slice(0, 12)}
+          columns={COLUMNS}
+          processRowUpdate={(newRow, oldRow) => {
+            setLastUpdate(
+              `Updated row #${newRow.id}: ${JSON.stringify(oldRow.name)} -> ${JSON.stringify(newRow.name)}, salary $${newRow.salary}`
+            );
+            return newRow;
+          }}
+        />
+      </Stack>
+    );
+  },
+};
+
 export const RowGroupingAndAggregation: Story = {
   args: {
     rows: EMPLOYEES.slice(0, 30),
@@ -155,5 +185,137 @@ export const MasterDetail: Story = {
         <Chip label={row.role} size="small" variant="outlined" />
       </Box>
     ),
+  },
+};
+
+export const PinnedRowsAndColumnGroups: Story = {
+  args: {
+    rows: EMPLOYEES.slice(0, 20),
+    columns: COLUMNS,
+    showCellVerticalBorder: true,
+    showColumnVerticalBorder: true,
+    pinnedColumns: { left: ["id", "name"], right: ["salary"] },
+    pinnedRows: {
+      top: [
+        {
+          id: 999,
+          name: "Executive Lead (Pinned Top)",
+          department: "Engineering",
+          role: "VP",
+          salary: 210000,
+          active: true,
+          joined: "2020-01-01",
+        },
+      ],
+      bottom: [
+        {
+          id: 1000,
+          name: "Benchmark (Pinned Bottom)",
+          department: "All",
+          role: "Target",
+          salary: 115000,
+          active: true,
+          joined: "2025-01-01",
+        },
+      ],
+    },
+    columnGroupingModel: [
+      {
+        groupId: "identity",
+        headerName: "Identity",
+        children: [{ field: "id" }, { field: "name" }],
+      },
+      {
+        groupId: "org",
+        headerName: "Organization & Compensation",
+        children: [{ field: "department" }, { field: "role" }, { field: "salary" }],
+      },
+    ],
+  },
+};
+
+export const ServerSideDataSource: Story = {
+  render: () => {
+    const dataSource: GridDataSource<Employee> = {
+      getRows: async ({ paginationModel, sortModel }) => {
+        await new Promise((r) => setTimeout(r, 350));
+        let data = [...EMPLOYEES];
+        if (sortModel.length > 0) {
+          const { field, sort } = sortModel[0];
+          data.sort((a: any, b: any) => {
+            const cmp = String(a[field]).localeCompare(String(b[field]), undefined, {
+              numeric: true,
+            });
+            return sort === "desc" ? -cmp : cmp;
+          });
+        }
+        const start = paginationModel.page * paginationModel.pageSize;
+        return {
+          rows: data.slice(start, start + paginationModel.pageSize),
+          rowCount: data.length,
+        };
+      },
+    };
+
+    return (
+      <OmniGrid
+        rows={[]}
+        columns={COLUMNS}
+        pagination
+        dataSource={dataSource}
+        initialState={{
+          pagination: { paginationModel: { page: 0, pageSize: 10 } },
+        }}
+      />
+    );
+  },
+};
+
+export const ImperativeApiAndExport: Story = {
+  render: () => {
+    const apiRef = useRef<GridApi | null>(null);
+    return (
+      <Stack spacing={2}>
+        <Stack direction="row" spacing={1} flexWrap="wrap">
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => apiRef.current?.exportDataAsCsv()}
+          >
+            Export CSV
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => apiRef.current?.exportDataAsExcel()}
+          >
+            Export Excel (.xlsx)
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() =>
+              apiRef.current?.setQuickFilterValues(["Engineering"])
+            }
+          >
+            Filter: Engineering
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => apiRef.current?.setQuickFilterValues([])}
+          >
+            Clear Filter
+          </Button>
+        </Stack>
+        <OmniGrid
+          apiRef={apiRef}
+          rows={EMPLOYEES.slice(0, 25)}
+          columns={COLUMNS}
+          checkboxSelection
+          pagination
+        />
+      </Stack>
+    );
   },
 };
