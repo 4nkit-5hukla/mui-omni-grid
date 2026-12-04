@@ -4,7 +4,7 @@ import { Meta } from "@storybook/blocks";
 
 # mui-omni-grid
 
-**`mui-omni-grid`** is a free, open-source, zero-runtime-dependency React & Material UI (MUI) Data Grid library that provides **Community**, **Pro**, and **Premium** features behind a familiar MUI X-compatible interface.
+**`mui-omni-grid`** is a free, open-source, zero-runtime-dependency React & Material UI (MUI) Data Grid library with a familiar MUI X-compatible interface.
 
 - **Drop-in Aliases**: Exports `OmniGrid` as well as `DataGrid`, `DataGridPro`, and `DataGridPremium`.
 - **Zero Runtime Dependencies**: Only `react`, `react-dom`, `@mui/material`, `@mui/icons-material`, and `@emotion/*` as peer dependencies.
@@ -78,29 +78,29 @@ export default function App() {
 
 ## Feature Matrix
 
-| Category | Feature | Props / API |
-| :--- | :--- | :--- |
-| **Core** | Sorting (single & multi-column via Shift+click) | `sortModel`, `onSortModelChange`, `sortingMode` |
-| **Core** | Filtering (multi-item AND/OR, quick filter, type-aware operators) | `filterModel`, `onFilterModelChange`, `filterMode` |
-| **Core** | Pagination (client & server) | `pagination`, `paginationModel`, `pageSizeOptions`, `rowCount` |
-| **Core** | Row & Checkbox Selection | `checkboxSelection`, `rowSelectionModel`, `isRowSelectable` |
-| **Core** | Inline Cell Editing | `editable`, `processRowUpdate`, `renderEditCell` |
-| **Core** | Density & Styling | `density` (`compact` / `standard` / `comfortable`), `sx` |
-| **Core** | Custom Slots | `slots`, `slotProps` (`toolbar`, `footer`, `pagination`, overlays) |
-| **Pro** | Row Virtualization | Built-in (`rowBufferPx`, `disableVirtualization`) |
-| **Pro** | Column Pinning (left / right) | `pinnedColumns`, `onPinnedColumnsChange` |
-| **Pro** | Row Pinning (top / bottom) | `pinnedRows` (`{ top, bottom }`) |
-| **Pro** | Column Resizing & Drag Reordering | Built-in (`disableColumnResize`, `disableColumnReorder`) |
-| **Pro** | Column Grouping Headers | `columnGroupingModel` |
-| **Pro** | Header Filters | `headerFilters` |
-| **Pro** | Tree Data | `treeData`, `getTreeDataPath`, `groupingColDef` |
-| **Pro** | Master-Detail Panels | `getDetailPanelContent`, `detailPanelExpandedRowIds` |
-| **Pro** | Server Data Source (Lazy Loading) | `dataSource`, `onDataSourceError` |
-| **Premium** | Row Grouping | `rowGroupingModel`, `onRowGroupingModelChange` |
-| **Premium** | Aggregation (`sum`, `avg`, `min`, `max`, `size`, custom) | `aggregationModel`, `aggregationFunctions` |
-| **Premium** | Cell Range Selection (click, Shift+click, drag) | `cellSelection`, `cellSelectionModel` |
-| **Premium** | Clipboard Copy & Context Menu | `Ctrl/Cmd+C`, `clipboardCopyCellDelimiter`, right-click menu |
-| **Premium** | CSV, OOXML Excel (`.xlsx`), & Print Export | Toolbar Export menu or `apiRef.current.exportDataAs*()` |
+| Feature | Props / API |
+| :--- | :--- |
+| Sorting (single & multi-column via Shift+click) | `sortModel`, `onSortModelChange`, `sortingMode` |
+| Filtering (multi-item AND/OR, quick filter, type-aware operators) | `filterModel`, `onFilterModelChange`, `filterMode` |
+| Pagination (client & server) | `pagination`, `paginationModel`, `pageSizeOptions`, `rowCount` |
+| Row & Checkbox Selection | `checkboxSelection`, `rowSelectionModel`, `isRowSelectable` |
+| Inline Cell Editing | `editable`, `processRowUpdate`, `renderEditCell` |
+| Density & Styling | `density` (`compact` / `standard` / `comfortable`), `sx` |
+| Custom Slots | `slots`, `slotProps` (`toolbar`, `footer`, `pagination`, overlays) |
+| Row Virtualization | Built-in (`rowBufferPx`, `disableVirtualization`) |
+| Column Pinning (left / right) | `pinnedColumns`, `onPinnedColumnsChange` |
+| Row Pinning (top / bottom) | `pinnedRows` (`{ top, bottom }`) |
+| Column Resizing & Drag Reordering | Built-in (`disableColumnResize`, `disableColumnReorder`) |
+| Column Grouping Headers | `columnGroupingModel` |
+| Header Filters | `headerFilters` |
+| Tree Data | `treeData`, `getTreeDataPath`, `groupingColDef` |
+| Master-Detail Panels | `getDetailPanelContent`, `detailPanelExpandedRowIds` |
+| Server Data Source (Lazy Loading) | `dataSource`, `onDataSourceError` |
+| Row Grouping | `rowGroupingModel`, `onRowGroupingModelChange` |
+| Aggregation (`sum`, `avg`, `min`, `max`, `size`, custom) | `aggregationModel`, `aggregationFunctions` |
+| Cell Range Selection (click, Shift+click, drag) | `cellSelection`, `cellSelectionModel` |
+| Clipboard Copy & Context Menu | `Ctrl/Cmd+C`, `clipboardCopyCellDelimiter`, right-click menu |
+| CSV, OOXML Excel (`.xlsx`), & Print Export | Toolbar Export menu or `apiRef.current.exportDataAs*()` |
 
 ---
 

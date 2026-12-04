@@ -15,9 +15,12 @@
 
 ## Features
 
-- **Core (Community)**: Sorting (single & multi-column), Filtering (multi-criteria AND/OR, quick filter, type-aware operators), Pagination, Row & Checkbox Selection, Inline Cell Editing (`text`, `number`, `boolean`, `singleSelect`, `date`, custom `renderEditCell`), Density (`compact`, `standard`, `comfortable`), Custom Slots & `slotProps`, `apiRef` imperative handle.
-- **Pro**: Row & Column Virtualization, Column Pinning (left/right), Row Pinning (top/bottom), Column Resizing, Column Reordering (drag & drop), Column Grouping Headers, Header Filters, Tree Data (`treeData`, `getTreeDataPath`), Master-Detail Panels (`getDetailPanelContent`), Server-side `dataSource` lazy loading.
-- **Premium**: Row Grouping (`rowGroupingModel`), Aggregation (`sum`, `avg`, `min`, `max`, `size`, custom), Cell Range Selection (click, Shift+click, drag), Clipboard Copy (`Ctrl/Cmd+C`), Context Menu, Native CSV, OOXML Excel (`.xlsx`), and Print Export.
+- **Sorting & Filtering**: Single & multi-column sorting, multi-criteria AND/OR filtering, quick filter, header filters, and type-aware operators.
+- **Pagination & Virtualization**: Client/server pagination, row virtualization, and `dataSource` lazy loading.
+- **Selection & Editing**: Row & checkbox selection, cell range selection (click, Shift+click, drag), and inline cell editing (`text`, `number`, `boolean`, `singleSelect`, `date`, custom `renderEditCell`).
+- **Columns & Pinning**: Column pinning (left/right), row pinning (top/bottom), column resizing, drag & drop column reordering, column grouping headers, and visibility controls.
+- **Hierarchy & Details**: Tree data (`treeData`, `getTreeDataPath`), row grouping (`rowGroupingModel`), aggregations (`sum`, `avg`, `min`, `max`, `size`, custom), and Master-Detail panels (`getDetailPanelContent`).
+- **Export, Clipboard & Customization**: Native CSV, OOXML Excel (`.xlsx`), and Print export, `Ctrl/Cmd+C` clipboard copy, context menu, density modes (`compact`, `standard`, `comfortable`), custom `slots` & `slotProps`, and `apiRef` imperative handle.
 
 ## Installation
 
