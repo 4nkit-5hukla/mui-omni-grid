@@ -410,7 +410,7 @@ export interface OmniGridProps<
   onRowSelectionModelChange?: (model: GridRowSelectionModel) => void;
   disableMultipleRowSelection?: boolean;
 
-  // Cell Range Selection (Premium)
+  // Cell Range Selection
   cellSelection?: boolean;
   cellSelectionModel?: GridCellSelectionModel;
   onCellSelectionModelChange?: (model: GridCellSelectionModel) => void;
@@ -423,7 +423,7 @@ export interface OmniGridProps<
   onCellEditStart?: (params: { id: GridRowId; field: string }) => void;
   onCellEditStop?: (params: { id: GridRowId; field: string }) => void;
 
-  // Column Features (Pro)
+  // Column Features
   columnVisibilityModel?: GridColumnVisibilityModel;
   onColumnVisibilityModelChange?: (model: GridColumnVisibilityModel) => void;
   pinnedColumns?: GridPinnedColumnFields;
@@ -439,33 +439,33 @@ export interface OmniGridProps<
   // Column Grouping
   columnGroupingModel?: GridColumnGroupingModel;
 
-  // Row Pinning (Pro)
+  // Row Pinning
   pinnedRows?: GridPinnedRowsProp<R>;
 
-  // Tree Data (Pro)
+  // Tree Data
   treeData?: boolean;
   getTreeDataPath?: (row: R) => string[];
   groupingColDef?: Partial<GridColDef<R>>;
   defaultGroupingExpansionDepth?: number;
 
-  // Master-Detail (Pro)
+  // Master-Detail
   getDetailPanelContent?: (params: GridRowParams<R>) => React.ReactNode;
   getDetailPanelHeight?: (params: GridRowParams<R>) => number | "auto";
   detailPanelExpandedRowIds?: GridRowId[];
   onDetailPanelExpandedRowIdsChange?: (ids: GridRowId[]) => void;
 
-  // Row Grouping & Aggregation (Premium)
+  // Row Grouping & Aggregation
   rowGroupingModel?: GridRowGroupingModel;
   onRowGroupingModelChange?: (model: GridRowGroupingModel) => void;
   aggregationModel?: GridAggregationModel;
   onAggregationModelChange?: (model: GridAggregationModel) => void;
   aggregationFunctions?: Record<string, GridAggregationFunction>;
 
-  // Lazy Loading / Server Data Source (Pro/Premium)
+  // Lazy Loading / Server Data Source
   dataSource?: GridDataSource<R>;
   onDataSourceError?: (error: any) => void;
 
-  // Clipboard & Context Menu (Premium)
+  // Clipboard & Context Menu
   clipboardCopyCellDelimiter?: string;
   onClipboardCopy?: (data: string) => void;
   onClipboardPasteStart?: () => void;

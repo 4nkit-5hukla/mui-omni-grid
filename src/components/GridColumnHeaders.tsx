@@ -438,7 +438,7 @@ export function GridColumnHeaders<
         })}
       </Stack>
 
-      {/* Header Filters Row (Pro) */}
+      {/* Header Filters Row */}
       {headerFilters && (
         <Stack
           direction="row"

@@ -12,7 +12,7 @@ const meta: Meta<typeof OmniGrid<Employee>> = {
     docs: {
       description: {
         component:
-          "Drop-in React & MUI Data Grid supporting Community, Pro, and Premium features (virtualization, pinning, tree data, row grouping, aggregation, master-detail, cell range selection, inline editing, and CSV/Excel/Print export).",
+          "A production-grade React & MUI Data Grid with virtualization, pinning, tree data, row grouping, aggregation, master-detail, cell range selection, inline editing, and CSV/Excel/Print export.",
       },
     },
   },

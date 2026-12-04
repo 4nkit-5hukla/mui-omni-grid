@@ -723,7 +723,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
   );
 }
 
-/** MUI X drop-in aliases */
+/** Component aliases */
 export const DataGrid = OmniGrid;
 export const DataGridPro = OmniGrid;
 export const DataGridPremium = OmniGrid;
