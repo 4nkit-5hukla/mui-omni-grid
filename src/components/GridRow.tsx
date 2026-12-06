@@ -60,6 +60,7 @@ export interface GridRowProps<
   CellSlot?: React.ComponentType<GridCellProps<any>> | null;
   cellSlotProps?: Record<string, any>;
   isSelected: boolean;
+  isSelectable?: boolean;
   onToggleSelectRow: (id: GridRowId, checked: boolean) => void;
   hasDetailPanel: boolean;
   isDetailExpanded: boolean;
@@ -120,6 +121,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
   CellSlot,
   cellSlotProps,
   isSelected,
+  isSelectable = true,
   onToggleSelectRow,
   hasDetailPanel,
   isDetailExpanded,
@@ -358,6 +360,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                   classes?.checkboxInput
                 )}
                 checked={isSelected}
+                disabled={!isSelectable}
                 onChange={(e) => onToggleSelectRow(node.id, e.target.checked)}
                 slotProps={{ input: { "aria-label": `Select row ${node.id}` } }}
               />
@@ -506,6 +509,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                   classes?.checkboxInput
                 )}
                 checked={isSelected}
+                disabled={!isSelectable}
                 onChange={(e) => onToggleSelectRow(node.id, e.target.checked)}
                 onClick={(e) => e.stopPropagation()}
                 slotProps={{ input: { "aria-label": `Select row ${node.id}` } }}

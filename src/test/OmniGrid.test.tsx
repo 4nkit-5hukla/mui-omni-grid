@@ -552,4 +552,215 @@ describe("OmniGrid Component", () => {
     expect(screen.queryByText("Manage columns")).toBeNull();
     expect(screen.getByText("Filter")).toBeInTheDocument();
   });
+
+  it("toggles row and preserves existing selection on plain click with checkboxSelection", () => {
+    const events: string[] = [];
+    const onSelection = vi.fn((_model: GridRowSelectionModel) => {
+      events.push("selection");
+    });
+    const onRowClick = vi.fn(() => {
+      events.push("rowClick");
+    });
+
+    render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        onRowClick={onRowClick}
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+
+    fireEvent.click(screen.getByText("Zoe"));
+    expect(events).toEqual(["rowClick", "selection"]);
+    expect(Array.from(onSelection.mock.calls[0][0].ids)).toEqual([1]);
+
+    fireEvent.click(screen.getByText("Alice"));
+    expect(Array.from(onSelection.mock.calls[1][0].ids)).toEqual([1, 2]);
+
+    // Clicking row 1 again toggles it off while keeping row 2
+    fireEvent.click(screen.getByText("Zoe"));
+    expect(Array.from(onSelection.mock.calls[2][0].ids)).toEqual([2]);
+  });
+
+  it("handles plain click, Ctrl/Meta click, and Shift range click without checkboxSelection", () => {
+    const fourRows: RowData[] = [
+      ...ROWS,
+      { id: 4, name: "Diana", role: "Lead", age: 38 },
+    ];
+    const onSelection = vi.fn();
+
+    render(
+      <OmniGrid
+        rows={fourRows}
+        columns={COLUMNS}
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+
+    // Plain click selects only row 1
+    fireEvent.click(screen.getByText("Zoe"));
+    expect(Array.from(onSelection.mock.calls[0][0].ids)).toEqual([1]);
+
+    // Ctrl+click toggles row 3 and keeps row 1
+    fireEvent.click(screen.getByText("Bob"), { ctrlKey: true });
+    expect(Array.from(onSelection.mock.calls[1][0].ids)).toEqual([1, 3]);
+
+    // Meta+click toggles row 1 off while keeping row 3
+    fireEvent.click(screen.getByText("Zoe"), { metaKey: true });
+    expect(Array.from(onSelection.mock.calls[2][0].ids)).toEqual([3]);
+
+    // Plain click on row 2 selects only row 2
+    fireEvent.click(screen.getByText("Alice"));
+    expect(Array.from(onSelection.mock.calls[3][0].ids)).toEqual([2]);
+
+    // Clicking the sole selected row (row 2) deselects it
+    fireEvent.click(screen.getByText("Alice"));
+    expect(Array.from(onSelection.mock.calls[4][0].ids)).toEqual([]);
+
+    // Plain click row 1 then Shift+click row 4 selects range [1, 2, 3, 4]
+    fireEvent.click(screen.getByText("Zoe"));
+    fireEvent.click(screen.getByText("Diana"), { shiftKey: true });
+    expect(Array.from(onSelection.mock.calls[6][0].ids)).toEqual([1, 2, 3, 4]);
+
+    // Plain clicking row 2 when multiple rows are selected reduces selection to just row 2
+    fireEvent.click(screen.getByText("Alice"));
+    expect(Array.from(onSelection.mock.calls[7][0].ids)).toEqual([2]);
+  });
+
+  it("respects isRowSelectable, disableMultipleRowSelection, and disableRowSelectionOnClick", () => {
+    const onSelection = vi.fn();
+    const { rerender } = render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        isRowSelectable={(params) => params.id !== 2}
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+
+    // Row 2 checkbox is disabled and clicking row 2 does not select it
+    expect(screen.getByLabelText("Select row 2")).toBeDisabled();
+    fireEvent.click(screen.getByText("Alice"));
+    expect(onSelection).not.toHaveBeenCalled();
+
+    // Shift+click from row 1 to row 3 skips non-selectable row 2
+    fireEvent.click(screen.getByText("Zoe"));
+    fireEvent.click(screen.getByText("Bob"), { shiftKey: true });
+    expect(Array.from(onSelection.mock.calls[1][0].ids)).toEqual([1, 3]);
+
+    // disableMultipleRowSelection never selects more than one row
+    onSelection.mockClear();
+    rerender(
+      <OmniGrid
+        key="single-select"
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        disableMultipleRowSelection
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+    fireEvent.click(screen.getByText("Zoe"));
+    fireEvent.click(screen.getByText("Bob"), { ctrlKey: true });
+    fireEvent.click(screen.getByText("Alice"), { shiftKey: true });
+    expect(Array.from(onSelection.mock.calls[0][0].ids)).toEqual([1]);
+    expect(Array.from(onSelection.mock.calls[1][0].ids)).toEqual([3]);
+    expect(Array.from(onSelection.mock.calls[2][0].ids)).toEqual([2]);
+
+    // disableRowSelectionOnClick prevents row click selection
+    onSelection.mockClear();
+    rerender(
+      <OmniGrid
+        key="no-row-click"
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        disableRowSelectionOnClick
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+    fireEvent.click(screen.getByText("Zoe"));
+    expect(onSelection).not.toHaveBeenCalled();
+  });
+
+  it("does not select row when clicking interactive cell content or stopPropagation elements", () => {
+    const onSelection = vi.fn();
+    const interactiveCols: GridColDef<RowData>[] = [
+      { field: "name", headerName: "Name", width: 120 },
+      {
+        field: "actions",
+        headerName: "Actions",
+        width: 360,
+        renderCell: (params) => (
+          <div>
+            <button type="button">Edit {params.row.id}</button>
+            <a href={`#row-${params.row.id}`}>Link {params.row.id}</a>
+            <input aria-label={`Input ${params.row.id}`} defaultValue="x" />
+            <span role="button" tabIndex={0}>
+              Badge {params.row.id}
+            </span>
+            <span onClick={(e) => e.stopPropagation()}>Stopped {params.row.id}</span>
+          </div>
+        ),
+      },
+    ];
+
+    render(
+      <OmniGrid
+        rows={ROWS}
+        columns={interactiveCols}
+        checkboxSelection
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit 1" }));
+    fireEvent.click(screen.getByRole("link", { name: "Link 1" }));
+    fireEvent.click(screen.getByLabelText("Input 1"));
+    fireEvent.click(screen.getByRole("button", { name: "Badge 1" }));
+    fireEvent.click(screen.getByText("Stopped 1"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Edit 1" }), { key: " " });
+    fireEvent.keyDown(screen.getByLabelText("Input 1"), { key: " " });
+    expect(onSelection).not.toHaveBeenCalled();
+
+    // Clicking non-interactive cell text in the same row still selects it
+    fireEvent.click(screen.getByText("Zoe"));
+    expect(onSelection).toHaveBeenCalledTimes(1);
+    expect(Array.from(onSelection.mock.calls[0][0].ids)).toEqual([1]);
+  });
+
+  it("supports keyboard Space toggle and Shift+Space range extension", () => {
+    const onSelection = vi.fn();
+    render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+
+    const grid = screen.getByRole("grid");
+    const firstCell = screen.getByText("Zoe").closest('[role="gridcell"]') as HTMLElement;
+
+    // Tabbing/focusing default cell and pressing Space selects row 1
+    fireEvent.keyDown(firstCell, { key: " " });
+    expect(Array.from(onSelection.mock.calls[0][0].ids)).toEqual([1]);
+
+    // Focus cell via mouseDown on row 1, navigate down twice to row 3, Shift+Space extends range [1, 2, 3]
+    fireEvent.mouseDown(firstCell);
+    fireEvent.keyDown(grid, { key: "ArrowDown" });
+    fireEvent.keyDown(grid, { key: "ArrowDown" });
+    fireEvent.keyDown(grid, { key: " ", shiftKey: true });
+    expect(Array.from(onSelection.mock.calls[1][0].ids)).toEqual([1, 2, 3]);
+  });
 });

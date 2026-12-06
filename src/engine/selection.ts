@@ -126,3 +126,105 @@ export function toggleSelectAllInSelectionModel(
   }
   return { type: "exclude", ids: new Set() };
 }
+
+export function isOnlyRowSelectedInModel(
+  model: GridRowSelectionModelInput | undefined,
+  id: GridRowId,
+  candidateIds: readonly GridRowId[]
+): boolean {
+  if (!model || !isRowSelectedInModel(model, id)) return false;
+  if (Array.isArray(model)) {
+    return model.length === 1;
+  }
+  if (model.type === "include") {
+    return model.ids.size === 1;
+  }
+  let selectedCount = 0;
+  for (const cid of candidateIds) {
+    if (!model.ids.has(cid)) {
+      selectedCount += 1;
+      if (selectedCount > 1) return false;
+    }
+  }
+  return selectedCount === 1;
+}
+
+export function selectSingleRowInSelectionModel(
+  model: GridRowSelectionModelInput,
+  id: GridRowId,
+  options: {
+    candidateIds: readonly GridRowId[];
+    deselectIfOnlySelected?: boolean;
+  }
+): GridRowSelectionModelInput {
+  const shouldDeselect =
+    options.deselectIfOnlySelected !== false &&
+    isOnlyRowSelectedInModel(model, id, options.candidateIds);
+  if (Array.isArray(model)) {
+    return shouldDeselect ? [] : [id];
+  }
+  return {
+    type: "include",
+    ids: shouldDeselect ? new Set() : new Set([id]),
+  };
+}
+
+export function selectRangeInSelectionModel(
+  model: GridRowSelectionModelInput,
+  orderedRowIds: readonly GridRowId[],
+  startId: GridRowId | null,
+  endId: GridRowId,
+  options: {
+    selectableIds: ReadonlySet<GridRowId>;
+    keepOtherRows: boolean;
+    disableMultipleRowSelection?: boolean;
+  }
+): GridRowSelectionModelInput {
+  if (!options.selectableIds.has(endId)) return model;
+
+  if (options.disableMultipleRowSelection) {
+    return toggleRowInSelectionModel(model, endId, true, true);
+  }
+
+  const endIdx = orderedRowIds.indexOf(endId);
+  if (endIdx === -1) return model;
+  const rawStartIdx = startId !== null ? orderedRowIds.indexOf(startId) : -1;
+  const startIdx = rawStartIdx === -1 ? endIdx : rawStartIdx;
+
+  const minIdx = Math.min(startIdx, endIdx);
+  const maxIdx = Math.max(startIdx, endIdx);
+  const rangeIds: GridRowId[] = [];
+  for (let i = minIdx; i <= maxIdx; i++) {
+    const rid = orderedRowIds[i];
+    if (options.selectableIds.has(rid)) {
+      rangeIds.push(rid);
+    }
+  }
+
+  if (Array.isArray(model)) {
+    if (!options.keepOtherRows) return rangeIds;
+    const seen = new Set<GridRowId>(model);
+    const next = [...model];
+    for (const rid of rangeIds) {
+      if (!seen.has(rid)) {
+        seen.add(rid);
+        next.push(rid);
+      }
+    }
+    return next;
+  }
+
+  if (!options.keepOtherRows) {
+    return { type: "include", ids: new Set(rangeIds) };
+  }
+
+  const nextIds = new Set(model.ids);
+  if (model.type === "include") {
+    for (const rid of rangeIds) nextIds.add(rid);
+    return { type: "include", ids: nextIds };
+  }
+
+  // "exclude" model: removing rangeIds from exclusions marks them selected
+  for (const rid of rangeIds) nextIds.delete(rid);
+  return { type: "exclude", ids: nextIds };
+}

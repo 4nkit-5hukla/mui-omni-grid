@@ -16,6 +16,8 @@ import { getFilterOperatorsForColumn } from "../engine/operators";
 import {
   getSelectedRowCountFromModel,
   isRowSelectedInModel,
+  selectRangeInSelectionModel,
+  selectSingleRowInSelectionModel,
   toggleRowInSelectionModel,
   toggleSelectAllInSelectionModel,
 } from "../engine/selection";
@@ -41,6 +43,32 @@ import {
   DETAIL_TOGGLE_COL_WIDTH,
   resolveColumnLayouts,
 } from "./layoutHelpers";
+
+const INTERACTIVE_ROW_TARGET_SELECTOR = [
+  "button",
+  "a",
+  "input",
+  "select",
+  "textarea",
+  "label[for]",
+  '[role="button"]',
+  '[role="checkbox"]',
+  '[role="switch"]',
+  '[role="link"]',
+  '[role="menuitem"]',
+  '[contenteditable="true"]',
+].join(", ");
+
+function isInteractiveTarget(
+  target: EventTarget | null,
+  boundary: EventTarget | null
+): boolean {
+  if (!(target instanceof Element)) return false;
+  const match = target.closest(INTERACTIVE_ROW_TARGET_SELECTOR);
+  if (!match || match === boundary) return false;
+  if (boundary instanceof Node && !boundary.contains(match)) return false;
+  return true;
+}
 
 export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
   inProps: OmniGridProps<R>
@@ -96,6 +124,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
 
   const rootElementRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const lastClickedRowIdRef = useRef<GridRowId | null>(null);
   const [containerWidth, setContainerWidth] = useState(800);
   const [viewportHeight, setViewportHeight] = useState(400);
   const [scrollTop, setScrollTop] = useState(0);
@@ -267,6 +296,11 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     ]
   );
 
+  const visibleLeafIds = useMemo(
+    () => pipeline.visibleRows.filter((n) => n.type === "leaf").map((n) => n.id),
+    [pipeline.visibleRows]
+  );
+
   const selectableVisibleIds = useMemo(
     () =>
       pipeline.visibleRows
@@ -282,6 +316,11 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
         )
         .map((n) => n.id),
     [pipeline.visibleRows, isRowSelectable, allColumns]
+  );
+
+  const selectableIdSet = useMemo(
+    () => new Set<GridRowId>(selectableVisibleIds),
+    [selectableVisibleIds]
   );
 
   const allRowsSelected =
@@ -307,12 +346,74 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
   };
 
   const handleToggleSelectRow = (id: GridRowId, checked: boolean) => {
+    if (!selectableIdSet.has(id)) return;
+    lastClickedRowIdRef.current = id;
     const next = toggleRowInSelectionModel(
       rowSelectionModel,
       id,
       checked,
       disableMultipleRowSelection
     );
+    setRowSelectionModel(next);
+  };
+
+  const handleRowSelectionClick = (
+    id: GridRowId,
+    ev: Pick<
+      React.MouseEvent,
+      | "ctrlKey"
+      | "metaKey"
+      | "shiftKey"
+      | "target"
+      | "currentTarget"
+      | "defaultPrevented"
+    >
+  ) => {
+    if (disableRowSelectionOnClick) return;
+    if (ev.defaultPrevented) return;
+    if (isInteractiveTarget(ev.target, ev.currentTarget)) return;
+    if (!selectableIdSet.has(id)) return;
+
+    const isCtrlOrMeta = Boolean(ev.ctrlKey || ev.metaKey);
+    const isShift = Boolean(ev.shiftKey);
+
+    if (isShift && !disableMultipleRowSelection) {
+      const next = selectRangeInSelectionModel(
+        rowSelectionModel,
+        visibleLeafIds,
+        lastClickedRowIdRef.current,
+        id,
+        {
+          selectableIds: selectableIdSet,
+          keepOtherRows: Boolean(checkboxSelection || isCtrlOrMeta),
+          disableMultipleRowSelection,
+        }
+      );
+      if (lastClickedRowIdRef.current === null) {
+        lastClickedRowIdRef.current = id;
+      }
+      setRowSelectionModel(next);
+      return;
+    }
+
+    lastClickedRowIdRef.current = id;
+    const currentlySelected = isRowSelectedInModel(rowSelectionModel, id);
+
+    if (isCtrlOrMeta || checkboxSelection) {
+      const next = toggleRowInSelectionModel(
+        rowSelectionModel,
+        id,
+        !currentlySelected,
+        disableMultipleRowSelection
+      );
+      setRowSelectionModel(next);
+      return;
+    }
+
+    const next = selectSingleRowInSelectionModel(rowSelectionModel, id, {
+      candidateIds: selectableVisibleIds,
+      deselectIfOnlySelected: true,
+    });
     setRowSelectionModel(next);
   };
 
@@ -386,16 +487,44 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     if (rowIds.length === 0 || colFields.length === 0) return;
 
     if (e.key === " " || e.code === "Space") {
-      if (!focusedCell) return;
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A") {
+      if (isInteractiveTarget(e.target, e.currentTarget)) {
         return;
       }
+      const targetEl = e.target as HTMLElement | null;
+      const rowAttr =
+        targetEl?.closest?.("[data-rowid]")?.getAttribute("data-rowid") ??
+        targetEl?.closest?.('[role="row"][data-id]')?.getAttribute("data-id");
+      const fallbackRowNode =
+        rowAttr != null
+          ? pipeline.visibleRows.find((n) => String(n.id) === rowAttr)
+          : undefined;
+      const targetRowId = focusedCell?.id ?? fallbackRowNode?.id;
+      if (targetRowId === undefined) return;
+
       if (checkboxSelection || !disableRowSelectionOnClick) {
+        if (!selectableIdSet.has(targetRowId)) return;
         e.preventDefault();
+        if (e.shiftKey && !disableMultipleRowSelection) {
+          const next = selectRangeInSelectionModel(
+            rowSelectionModel,
+            visibleLeafIds,
+            lastClickedRowIdRef.current,
+            targetRowId,
+            {
+              selectableIds: selectableIdSet,
+              keepOtherRows: true,
+              disableMultipleRowSelection,
+            }
+          );
+          if (lastClickedRowIdRef.current === null) {
+            lastClickedRowIdRef.current = targetRowId;
+          }
+          setRowSelectionModel(next);
+          return;
+        }
         handleToggleSelectRow(
-          focusedCell.id,
-          !isRowSelectedInModel(rowSelectionModel, focusedCell.id)
+          targetRowId,
+          !isRowSelectedInModel(rowSelectionModel, targetRowId)
         );
       }
       return;
@@ -615,6 +744,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             CellSlot={CellSlot}
             cellSlotProps={slotProps?.cell}
             isSelected={isRowSelectedInModel(rowSelectionModel, node.id)}
+            isSelectable={false}
             onToggleSelectRow={handleToggleSelectRow}
             hasDetailPanel={false}
             isDetailExpanded={false}
@@ -748,6 +878,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
                   CellSlot={CellSlot}
                   cellSlotProps={slotProps?.cell}
                   isSelected={isRowSelectedInModel(rowSelectionModel, node.id)}
+                  isSelectable={node.type === "leaf" && selectableIdSet.has(node.id)}
                   onToggleSelectRow={handleToggleSelectRow}
                   hasDetailPanel={hasDetailPanel}
                   isDetailExpanded={detailPanelExpandedRowIds.includes(node.id)}
@@ -772,12 +903,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
                   onCellDoubleClick={onCellDoubleClick}
                   onRowClick={(params, ev) => {
                     onRowClick?.(params, ev);
-                    if (!disableRowSelectionOnClick && !checkboxSelection) {
-                      handleToggleSelectRow(
-                        params.id,
-                        !isRowSelectedInModel(rowSelectionModel, params.id)
-                      );
-                    }
+                    handleRowSelectionClick(params.id, ev);
                   }}
                   onRowDoubleClick={onRowDoubleClick}
                   showCellVerticalBorder={showCellVerticalBorder}
@@ -822,6 +948,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             CellSlot={CellSlot}
             cellSlotProps={slotProps?.cell}
             isSelected={isRowSelectedInModel(rowSelectionModel, node.id)}
+            isSelectable={false}
             onToggleSelectRow={handleToggleSelectRow}
             hasDetailPanel={false}
             isDetailExpanded={false}
