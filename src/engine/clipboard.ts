@@ -1,17 +1,16 @@
 import { formatCellValue, getCellValue } from "./pipeline";
+import { isRowSelectedInModel, type GridRowSelectionModelInput } from "./selection";
 import type {
   GridCellSelectionModel,
   GridColDef,
-  GridRowId,
   GridRowNode,
-  GridRowSelectionModel,
   GridValidRowModel,
 } from "./types";
 
 export function serializeSelectionToTsv<R extends GridValidRowModel>(
   nodes: readonly GridRowNode<R>[],
   visibleColumns: readonly GridColDef<R>[],
-  rowSelectionModel: GridRowSelectionModel,
+  rowSelectionModel: GridRowSelectionModelInput,
   cellSelectionModel: GridCellSelectionModel,
   delimiter = "\t"
 ): string {
@@ -35,16 +34,13 @@ export function serializeSelectionToTsv<R extends GridValidRowModel>(
     return lines.join("\n");
   }
 
-  const selectedSet = new Set<GridRowId>(rowSelectionModel);
-  if (selectedSet.size === 0) return "";
-
   const exportCols = visibleColumns.filter(
     (c) => c.type !== "actions" && !c.field.startsWith("__")
   );
 
   const lines: string[] = [];
   for (const node of nodes) {
-    if (!selectedSet.has(node.id)) continue;
+    if (!isRowSelectedInModel(rowSelectionModel, node.id)) continue;
     lines.push(
       exportCols
         .map((col) => formatCellValue(getCellValue(node.row, col), node.row, col))

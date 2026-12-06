@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Box,
   CircularProgress,
+  LinearProgress,
   Menu,
   MenuItem,
   Paper,
@@ -9,6 +10,12 @@ import {
 } from "@mui/material";
 import { useThemeProps } from "@mui/material/styles";
 import { joinGridClasses, omniGridClasses } from "../engine/classes";
+import {
+  getSelectedRowCountFromModel,
+  isRowSelectedInModel,
+  toggleRowInSelectionModel,
+  toggleSelectAllInSelectionModel,
+} from "../engine/selection";
 import { useGridEngine } from "../engine/useGridEngine";
 import { computeVirtualWindow } from "../engine/virtualizer";
 import type {
@@ -44,7 +51,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     className,
     classes,
     style,
-    pagination = false,
+    paginationMode = "client",
     pageSizeOptions = [10, 25, 50, 100],
     hideFooter = false,
     hideFooterPagination = false,
@@ -79,6 +86,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     getCellClassName,
   } = props;
 
+  const rootElementRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const [containerWidth, setContainerWidth] = useState(800);
   const [viewportHeight, setViewportHeight] = useState(400);
@@ -109,11 +117,13 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     [propRowHeight]
   );
 
-  const engine = useGridEngine(props, scrollToIndexes);
+  const engine = useGridEngine(props, scrollToIndexes, rootElementRef);
   const {
     api,
     allColumns,
     visibleColumns,
+    hasCheckboxColumn,
+    pagination,
     pipeline,
     loading,
     sortModel,
@@ -153,7 +163,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
   const hasDetailPanel = Boolean(getDetailPanelContent);
 
   const extraLeadingWidth =
-    (checkboxSelection ? CHECKBOX_COL_WIDTH : 0) +
+    (checkboxSelection && !hasCheckboxColumn ? CHECKBOX_COL_WIDTH : 0) +
     (hasDetailPanel ? DETAIL_TOGGLE_COL_WIDTH : 0);
 
   // Measure container
@@ -168,6 +178,24 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+
+  // Shift + mouse wheel horizontal scroll (preserves native 2-finger horizontal swipes)
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.shiftKey || e.deltaX !== 0 || Math.abs(e.deltaY) === 0) return;
+      const maxScrollLeft = el.scrollWidth - el.clientWidth;
+      if (maxScrollLeft <= 0) return;
+      const canScrollRight = e.deltaY > 0 && el.scrollLeft < maxScrollLeft;
+      const canScrollLeft = e.deltaY < 0 && el.scrollLeft > 0;
+      if (!canScrollRight && !canScrollLeft) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
   // Stop cell drag on mouseup anywhere
@@ -212,12 +240,6 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     ]
   );
 
-  // Selection helpers
-  const selectedSet = useMemo(
-    () => new Set<GridRowId>(rowSelectionModel),
-    [rowSelectionModel]
-  );
-
   const selectableVisibleIds = useMemo(
     () =>
       pipeline.visibleRows
@@ -237,36 +259,34 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
 
   const allRowsSelected =
     selectableVisibleIds.length > 0 &&
-    selectableVisibleIds.every((id) => selectedSet.has(id));
+    selectableVisibleIds.every((id) =>
+      isRowSelectedInModel(rowSelectionModel, id)
+    );
   const someRowsSelected = selectableVisibleIds.some((id) =>
-    selectedSet.has(id)
+    isRowSelectedInModel(rowSelectionModel, id)
   );
 
   const handleToggleSelectAll = (checked: boolean) => {
-    if (disableMultipleRowSelection) return;
-    if (checked) {
-      const next = Array.from(
-        new Set([...rowSelectionModel, ...selectableVisibleIds])
-      );
-      setRowSelectionModel(next);
-    } else {
-      const removeSet = new Set(selectableVisibleIds);
-      setRowSelectionModel(rowSelectionModel.filter((id) => !removeSet.has(id)));
-    }
+    const next = toggleSelectAllInSelectionModel(
+      rowSelectionModel,
+      selectableVisibleIds,
+      checked,
+      {
+        paginationMode,
+        disableMultipleRowSelection,
+      }
+    );
+    setRowSelectionModel(next);
   };
 
   const handleToggleSelectRow = (id: GridRowId, checked: boolean) => {
-    if (disableMultipleRowSelection) {
-      setRowSelectionModel(checked ? [id] : []);
-      return;
-    }
-    if (checked) {
-      if (!selectedSet.has(id)) {
-        setRowSelectionModel([...rowSelectionModel, id]);
-      }
-    } else {
-      setRowSelectionModel(rowSelectionModel.filter((x) => x !== id));
-    }
+    const next = toggleRowInSelectionModel(
+      rowSelectionModel,
+      id,
+      checked,
+      disableMultipleRowSelection
+    );
+    setRowSelectionModel(next);
   };
 
   // Cell range selection
@@ -323,7 +343,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     }
   };
 
-  // Keyboard navigation & Ctrl/Cmd+C copy
+  // Keyboard navigation, Space selection toggle & Ctrl/Cmd+C copy
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "c") {
       if (!editingCell) {
@@ -332,33 +352,71 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
       return;
     }
 
-    if (!focusedCell || editingCell) return;
+    if (editingCell) return;
 
     const rowIds = pipeline.visibleRows.map((n) => n.id);
     const colFields = visibleColumns.map((c) => c.field);
-    const rIdx = rowIds.indexOf(focusedCell.id);
-    const cIdx = colFields.indexOf(focusedCell.field);
+    if (rowIds.length === 0 || colFields.length === 0) return;
+
+    if (e.key === " " || e.code === "Space") {
+      if (!focusedCell) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A") {
+        return;
+      }
+      if (checkboxSelection || !disableRowSelectionOnClick) {
+        e.preventDefault();
+        handleToggleSelectRow(
+          focusedCell.id,
+          !isRowSelectedInModel(rowSelectionModel, focusedCell.id)
+        );
+      }
+      return;
+    }
+
+    const rIdx = focusedCell ? rowIds.indexOf(focusedCell.id) : 0;
+    const cIdx = focusedCell ? colFields.indexOf(focusedCell.field) : 0;
     if (rIdx === -1 || cIdx === -1) return;
 
     let nextR = rIdx;
     let nextC = cIdx;
 
-    if (e.key === "ArrowDown") nextR = Math.min(rowIds.length - 1, rIdx + 1);
-    else if (e.key === "ArrowUp") nextR = Math.max(0, rIdx - 1);
-    else if (e.key === "ArrowRight")
-      nextC = Math.min(colFields.length - 1, cIdx + 1);
-    else if (e.key === "ArrowLeft") nextC = Math.max(0, cIdx - 1);
-    else return;
+    if (e.key === "ArrowDown") {
+      nextR = focusedCell ? Math.min(rowIds.length - 1, rIdx + 1) : 0;
+    } else if (e.key === "ArrowUp") {
+      nextR = focusedCell ? Math.max(0, rIdx - 1) : 0;
+    } else if (e.key === "ArrowRight") {
+      nextC = focusedCell ? Math.min(colFields.length - 1, cIdx + 1) : 0;
+    } else if (e.key === "ArrowLeft") {
+      nextC = focusedCell ? Math.max(0, cIdx - 1) : 0;
+    } else {
+      return;
+    }
 
     e.preventDefault();
-    setFocusedCell({ id: rowIds[nextR], field: colFields[nextC] });
+    const nextId = rowIds[nextR];
+    const nextField = colFields[nextC];
+    setFocusedCell({ id: nextId, field: nextField });
+
+    const targetCell = scrollContainerRef.current?.querySelector<HTMLElement>(
+      `[data-rowid="${String(nextId)}"][data-field="${nextField}"]`
+    );
+    targetCell?.focus();
   };
 
+  const CellSlot = slots?.cell;
   const ToolbarSlot = slots?.toolbar;
   const FooterSlot = slots?.footer;
   const LoadingOverlaySlot = slots?.loadingOverlay;
   const NoRowsOverlaySlot = slots?.noRowsOverlay;
   const NoResultsOverlaySlot = slots?.noResultsOverlay;
+
+  const selectedCount = getSelectedRowCountFromModel(
+    rowSelectionModel,
+    pipeline.totalRowCount
+  );
+  const pinnedTopOffset = 2;
+  const visibleStartRowIndex = pinnedTopOffset + pipeline.pinnedTopNodes.length;
 
   const hasToolbar = showToolbar || Boolean(ToolbarSlot);
   const showEmpty = !loading && pipeline.visibleRows.length === 0;
@@ -370,14 +428,21 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
 
   return (
     <Paper
+      ref={rootElementRef}
       variant="outlined"
       role="grid"
       aria-rowcount={pipeline.totalRowCount}
-      aria-colcount={visibleColumns.length}
+      aria-colcount={
+        visibleColumns.length +
+        (checkboxSelection && !hasCheckboxColumn ? 1 : 0) +
+        (hasDetailPanel ? 1 : 0)
+      }
+      aria-multiselectable={!disableMultipleRowSelection}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       className={joinGridClasses(
         omniGridClasses.root,
+        "MuiDataGrid-root",
         classes?.root,
         className
       )}
@@ -425,6 +490,8 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
         className={joinGridClasses(
           omniGridClasses.main,
           omniGridClasses.virtualScroller,
+          "MuiDataGrid-main",
+          "MuiDataGrid-virtualScroller",
           classes?.main,
           classes?.virtualScroller
         )}
@@ -442,6 +509,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           headerHeight={effectiveHeaderHeight}
           columnGroupingModel={columnGroupingModel}
           checkboxSelection={checkboxSelection}
+          hasCheckboxColumn={hasCheckboxColumn}
           hasDetailPanel={hasDetailPanel}
           allRowsSelected={allRowsSelected}
           someRowsSelected={someRowsSelected}
@@ -474,17 +542,21 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
         />
 
         {/* Pinned Top Rows */}
-        {pipeline.pinnedTopNodes.map((node) => (
+        {pipeline.pinnedTopNodes.map((node, pIdx) => (
           <GridRow
             key={`pinned-top-${node.id}`}
             node={node}
+            rowIndex={pinnedTopOffset + pIdx}
             layouts={layouts}
             allColumns={allColumns}
             totalWidth={totalWidth}
             rowHeight={effectiveRowHeight}
             api={api}
             checkboxSelection={checkboxSelection}
-            isSelected={selectedSet.has(node.id)}
+            hasCheckboxColumn={hasCheckboxColumn}
+            CellSlot={CellSlot}
+            cellSlotProps={slotProps?.cell}
+            isSelected={isRowSelectedInModel(rowSelectionModel, node.id)}
             onToggleSelectRow={handleToggleSelectRow}
             hasDetailPanel={false}
             isDetailExpanded={false}
@@ -507,26 +579,59 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           />
         ))}
 
-        {/* Virtualized Main Rows */}
-        {loading ? (
-          <Box
-            className={joinGridClasses(
-              omniGridClasses.overlay,
-              classes?.overlay
-            )}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              py: 6,
-            }}
-          >
-            {LoadingOverlaySlot ? (
+        {/* Loading indicator (top LinearProgress bar by default, matching MUI v9) */}
+        {loading &&
+          (LoadingOverlaySlot ? (
+            <Box
+              className={joinGridClasses(
+                omniGridClasses.overlay,
+                classes?.overlay
+              )}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                py: 6,
+              }}
+            >
               <LoadingOverlaySlot {...slotProps?.loadingOverlay} />
-            ) : (
+            </Box>
+          ) : slotProps?.loadingOverlay?.variant === "circular-progress" ? (
+            <Box
+              className={joinGridClasses(
+                omniGridClasses.overlay,
+                classes?.overlay
+              )}
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                py: 6,
+              }}
+            >
               <CircularProgress size={32} />
-            )}
-          </Box>
+            </Box>
+          ) : (
+            <Box
+              className={joinGridClasses(
+                omniGridClasses.overlay,
+                classes?.overlay
+              )}
+              sx={{
+                position: "sticky",
+                left: 0,
+                right: 0,
+                zIndex: 3,
+                width: "100%",
+              }}
+            >
+              <LinearProgress {...slotProps?.loadingOverlay} />
+            </Box>
+          ))}
+
+        {/* Empty / Virtualized Main Rows */}
+        {loading && pipeline.visibleRows.length === 0 ? (
+          <Box sx={{ minHeight: 160 }} />
         ) : showEmpty ? (
           <Box
             className={joinGridClasses(
@@ -556,7 +661,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
               </Typography>
             )}
           </Box>
-        ) : (
+        ) : !loading || !LoadingOverlaySlot ? (
           <Box
             role="rowgroup"
             className={joinGridClasses(
@@ -574,13 +679,17 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
                 <GridRow
                   key={node.id}
                   node={node}
+                  rowIndex={visibleStartRowIndex + vItem.index}
                   layouts={layouts}
                   allColumns={allColumns}
                   totalWidth={totalWidth}
                   rowHeight={effectiveRowHeight}
                   api={api}
                   checkboxSelection={checkboxSelection}
-                  isSelected={selectedSet.has(node.id)}
+                  hasCheckboxColumn={hasCheckboxColumn}
+                  CellSlot={CellSlot}
+                  cellSlotProps={slotProps?.cell}
+                  isSelected={isRowSelectedInModel(rowSelectionModel, node.id)}
                   onToggleSelectRow={handleToggleSelectRow}
                   hasDetailPanel={hasDetailPanel}
                   isDetailExpanded={detailPanelExpandedRowIds.includes(node.id)}
@@ -608,7 +717,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
                     if (!disableRowSelectionOnClick && !checkboxSelection) {
                       handleToggleSelectRow(
                         params.id,
-                        !selectedSet.has(params.id)
+                        !isRowSelectedInModel(rowSelectionModel, params.id)
                       );
                     }
                   }}
@@ -635,20 +744,26 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
               <Box sx={{ height: virtualWindow.offsetAfter }} />
             )}
           </Box>
-        )}
+        ) : null}
 
         {/* Pinned Bottom Rows */}
-        {pipeline.pinnedBottomNodes.map((node) => (
+        {pipeline.pinnedBottomNodes.map((node, bIdx) => (
           <GridRow
             key={`pinned-bottom-${node.id}`}
             node={node}
+            rowIndex={
+              visibleStartRowIndex + pipeline.visibleRows.length + bIdx
+            }
             layouts={layouts}
             allColumns={allColumns}
             totalWidth={totalWidth}
             rowHeight={effectiveRowHeight}
             api={api}
             checkboxSelection={checkboxSelection}
-            isSelected={selectedSet.has(node.id)}
+            hasCheckboxColumn={hasCheckboxColumn}
+            CellSlot={CellSlot}
+            cellSlotProps={slotProps?.cell}
+            isSelected={isRowSelectedInModel(rowSelectionModel, node.id)}
             onToggleSelectRow={handleToggleSelectRow}
             hasDetailPanel={false}
             isDetailExpanded={false}
@@ -679,7 +794,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
         ) : (
           <GridFooter
             totalRowCount={pipeline.totalRowCount}
-            selectedCount={rowSelectionModel.length}
+            selectedCount={selectedCount}
             pagination={pagination}
             paginationModel={paginationModel}
             onPaginationModelChange={setPaginationModel}

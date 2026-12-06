@@ -67,20 +67,33 @@ export default function App() {
 
 ## Styling with `classes` & `OM-NI-*` Utility Classes
 
-Every slot in `OmniGrid` emits an `OM-NI-*` utility class and accepts overrides via the `classes` prop:
+Every slot in `OmniGrid` emits an `OM-NI-*` utility class (alongside `MuiDataGrid-*` compatibility classes) and accepts overrides via the `classes` prop (`Partial<GridClasses>`):
 
 ```tsx
-import { OmniGrid, omniGridClasses, getOmniGridUtilityClass } from "mui-omni-grid";
+import {
+  OmniGrid,
+  GridCell,
+  GRID_CHECKBOX_SELECTION_COL_DEF,
+  omniGridClasses,
+  getOmniGridUtilityClass,
+  type GridClasses,
+} from "mui-omni-grid";
 
 <OmniGrid
   rows={rows}
-  columns={columns}
+  columns={[{ ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 52 }, ...columns]}
+  pinnedColumns={{ left: ["__check__", "name"] }}
+  slots={{
+    cell: (props) => <GridCell {...props} />,
+  }}
   classes={{
     root: "my-custom-grid",
     row: "my-custom-row",
     cell: "my-custom-cell",
+    cellCheckbox: "my-checkbox-cell",
+    menuIcon: "my-menu-icon",
   }}
 />;
 ```
 
-Supports Light & Dark themes automatically and inherits `theme.components.MuiOmniGrid.defaultProps` from MUI `ThemeProvider`.
+Supports Light & Dark themes automatically, v9 `GridRowSelectionModel` (`{ type: "include" | "exclude", ids: Set<GridRowId> }`) and legacy `GridRowId[]`, `GridColDef.display` (`"flex" | "block"`), `Shift + Wheel` horizontal scrolling, top `LinearProgress` loading overlay, keyboard arrow + `Space` selection, and inherits `theme.components.MuiOmniGrid.defaultProps` from MUI `ThemeProvider`.

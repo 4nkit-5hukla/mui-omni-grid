@@ -56,6 +56,7 @@ export function GridFooter<
     <Box
       className={joinGridClasses(
         omniGridClasses.footerContainer,
+        "MuiDataGrid-footerContainer",
         classes?.footerContainer
       )}
       sx={{

@@ -6,10 +6,18 @@ import {
   DataGrid,
   DataGridPremium,
   DataGridPro,
+  GRID_CHECKBOX_SELECTION_COL_DEF,
+  GRID_CHECKBOX_SELECTION_FIELD,
+  GridCell,
   OmniGrid,
-} from "../components/OmniGrid";
-import { getOmniGridUtilityClass, omniGridClasses } from "../engine/classes";
-import type { GridApi, GridColDef } from "../engine/types";
+  getOmniGridUtilityClass,
+  omniGridClasses,
+  type GridApi,
+  type GridCellProps,
+  type GridClasses,
+  type GridColDef,
+  type GridRowSelectionModel,
+} from "../index";
 
 interface RowData {
   id: number;
@@ -49,7 +57,7 @@ describe("OmniGrid Component", () => {
     expect(firstRowNameCell).toBeDefined();
   });
 
-  it("supports checkbox selection and reports model changes", () => {
+  it("supports checkbox selection and emits v9 GridRowSelectionModel by default", () => {
     const onSelection = vi.fn();
     render(
       <OmniGrid
@@ -63,7 +71,50 @@ describe("OmniGrid Component", () => {
 
     const checkbox = screen.getByLabelText("Select row 1");
     fireEvent.click(checkbox);
-    expect(onSelection).toHaveBeenCalledWith([1]);
+    expect(onSelection).toHaveBeenCalledTimes(1);
+    const emitted: GridRowSelectionModel = onSelection.mock.calls[0][0];
+    expect(emitted.type).toBe("include");
+    expect(Array.from(emitted.ids)).toEqual([1]);
+  });
+
+  it("supports legacy array rowSelectionModel backwards compatibility", () => {
+    const onSelection = vi.fn();
+    render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        disableVirtualization
+        rowSelectionModel={[2]}
+        onRowSelectionModelChange={onSelection}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Select row 1"));
+    expect(onSelection).toHaveBeenCalledWith([2, 1]);
+  });
+
+  it("selects only current page rows with Select All in paginationMode='server'", () => {
+    const onSelection = vi.fn();
+    render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        paginationMode="server"
+        rowCount={50}
+        initialState={{ pagination: { paginationModel: { pageSize: 20 } } }}
+        pageSizeOptions={[20]}
+        rowSelectionModel={{ type: "include", ids: new Set() }}
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Select all rows"));
+    const model: GridRowSelectionModel = onSelection.mock.calls[0][0];
+    expect(model.type).toBe("include");
+    expect(Array.from(model.ids)).toEqual([1, 2, 3]);
   });
 
   it("supports inline cell editing and processRowUpdate", () => {
@@ -146,5 +197,177 @@ describe("OmniGrid Component", () => {
     expect(container.querySelector(".OM-NI-toolbarContainer.custom-grid-toolbar")).not.toBeNull();
     expect(container.querySelectorAll(".OM-NI-row.custom-grid-row")).toHaveLength(3);
     expect(container.querySelector(".OM-NI-cell.custom-grid-cell")).not.toBeNull();
+  });
+
+  it("supports custom cell slot with GridCell / GridCellProps and display='flex'|'block'", () => {
+    const flexCols: GridColDef<RowData>[] = [
+      { field: "name", headerName: "Name", width: 140, display: "flex" },
+      { field: "role", headerName: "Role", width: 140, display: "block" },
+    ];
+
+    render(
+      <OmniGrid
+        rows={ROWS}
+        columns={flexCols}
+        disableVirtualization
+        slots={{
+          cell: (props: GridCellProps) =>
+            props.column.field === "name" ? (
+              <GridCell {...props}>
+                <span data-testid={`custom-${props.rowId}`}>
+                  Custom:{props.row.name}
+                </span>
+              </GridCell>
+            ) : (
+              <GridCell {...props} />
+            ),
+        }}
+      />
+    );
+
+    expect(screen.getByTestId("custom-1")).toHaveTextContent("Custom:Zoe");
+    const flexCell = screen.getByTestId("custom-1").closest("[role='gridcell']")!;
+    const blockCell = screen.getByText("Designer").closest("[role='gridcell']")!;
+    expect(getComputedStyle(flexCell).display).toBe("flex");
+    expect(getComputedStyle(blockCell).display).toBe("block");
+  });
+
+  it("uses GRID_CHECKBOX_SELECTION_COL_DEF in columns without duplicating checkbox column and supports pinning", () => {
+    const cols: GridColDef<RowData>[] = [
+      { ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 52 },
+      { field: "name", headerName: "Name", width: 180 },
+      { field: "role", headerName: "Role", width: 200 },
+    ];
+
+    const { container } = render(
+      <OmniGrid
+        rows={ROWS}
+        columns={cols}
+        checkboxSelection
+        pinnedColumns={{ left: [GRID_CHECKBOX_SELECTION_FIELD, "name"] }}
+        disableVirtualization
+      />
+    );
+
+    // Only one checkbox column per row + 1 header select-all = 4 checkboxes total
+    expect(container.querySelectorAll('input[type="checkbox"]')).toHaveLength(4);
+    const headerCheck = container
+      .querySelector('.OM-NI-columnHeader.MuiDataGrid-cellCheckbox') as HTMLElement;
+    expect(headerCheck).not.toBeNull();
+    expect(getComputedStyle(headerCheck).width).toBe("52px");
+    const pinnedNameHeader = container
+      .querySelector('.OM-NI-columnHeaderPinnedLeft[aria-colindex="2"]') as HTMLElement;
+    expect(pinnedNameHeader).not.toBeNull();
+    expect(getComputedStyle(pinnedNameHeader).left).toBe("52px");
+  });
+
+  it("emits GridClasses + MuiDataGrid-* classes, LinearProgress loading overlay, and ARIA/keyboard navigation", () => {
+    const customClasses: Partial<GridClasses> = {
+      root: "app-root",
+      cell: "app-cell",
+      columnHeaders: "app-headers",
+      footerContainer: "app-footer",
+      menuIcon: "app-menu-icon",
+      cellCheckbox: "app-cell-checkbox",
+      columnHeaderTitle: "app-header-title",
+      columnSeparator: "app-col-sep",
+    };
+    const onSelection = vi.fn();
+
+    const { container } = render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        loading
+        rowHeight={46}
+        columnHeaderHeight={42}
+        classes={customClasses}
+        onRowSelectionModelChange={onSelection}
+        disableVirtualization
+      />
+    );
+
+    const grid = screen.getByRole("grid");
+    expect(grid).toHaveAttribute("aria-multiselectable", "true");
+    // Top LinearProgress default loading indicator
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+
+    // MUI-compatible global class hooks
+    expect(container.querySelector(".MuiDataGrid-root.app-root")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-virtualScroller")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-columnHeaders.app-headers")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-columnHeader")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-columnHeaderTitle.app-header-title")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-columnSeparator.app-col-sep")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-menuIcon.app-menu-icon")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-cell.app-cell")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-cellCheckbox.app-cell-checkbox")).not.toBeNull();
+    expect(container.querySelector(".MuiDataGrid-footerContainer.app-footer")).not.toBeNull();
+
+    // ARIA rowindex / colindex / selected & keyboard navigation + Space selection
+    const firstDataRow = container.querySelector('[role="row"][aria-rowindex="2"]');
+    expect(firstDataRow).toHaveAttribute("aria-selected", "false");
+    const nameCell = screen.getByText("Zoe").closest('[role="gridcell"]') as HTMLElement;
+    expect(nameCell).toHaveAttribute("aria-colindex", "3");
+
+    fireEvent.mouseDown(nameCell);
+    fireEvent.keyDown(grid, { key: "ArrowDown" });
+    fireEvent.keyDown(grid, { key: " " });
+
+    expect(onSelection).toHaveBeenCalledTimes(1);
+    const emitted: GridRowSelectionModel = onSelection.mock.calls[0][0];
+    expect(Array.from(emitted.ids)).toEqual([2]);
+  });
+
+  it("scrolls horizontally on Shift + mouse wheel when sideways scroll room exists", () => {
+    const apiRef: React.MutableRefObject<GridApi | null> = { current: null };
+    const { container } = render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        apiRef={apiRef}
+        disableVirtualization
+      />
+    );
+
+    const scroller = container.querySelector(".MuiDataGrid-virtualScroller") as HTMLDivElement;
+    expect(apiRef.current?.rootElementRef?.current).not.toBeNull();
+
+    Object.defineProperty(scroller, "scrollWidth", { value: 900, configurable: true });
+    Object.defineProperty(scroller, "clientWidth", { value: 400, configurable: true });
+    scroller.scrollLeft = 0;
+
+    // Can scroll right when shiftKey + deltaY > 0
+    const evRight = new WheelEvent("wheel", {
+      deltaY: 120,
+      deltaX: 0,
+      shiftKey: true,
+      cancelable: true,
+    });
+    scroller.dispatchEvent(evRight);
+    expect(evRight.defaultPrevented).toBe(true);
+    expect(scroller.scrollLeft).toBe(120);
+
+    // Trackpad two-finger horizontal swipe (deltaX !== 0) is left to native scrolling
+    const evTrackpad = new WheelEvent("wheel", {
+      deltaY: 10,
+      deltaX: 40,
+      shiftKey: true,
+      cancelable: true,
+    });
+    scroller.dispatchEvent(evTrackpad);
+    expect(evTrackpad.defaultPrevented).toBe(false);
+
+    // When already at left boundary (scrollLeft === 0) scrolling left should NOT preventDefault
+    scroller.scrollLeft = 0;
+    const evLeftBoundary = new WheelEvent("wheel", {
+      deltaY: -60,
+      deltaX: 0,
+      shiftKey: true,
+      cancelable: true,
+    });
+    scroller.dispatchEvent(evLeftBoundary);
+    expect(evLeftBoundary.defaultPrevented).toBe(false);
   });
 });

@@ -15,6 +15,7 @@ import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
+import { GRID_CHECKBOX_SELECTION_FIELD } from "../engine/checkboxColumn";
 import {
   joinGridClasses,
   omniGridClasses,
@@ -28,6 +29,7 @@ import type {
   GridApi,
   GridCellCoordinates,
   GridCellParams,
+  GridCellProps,
   GridCellSelectionModel,
   GridColDef,
   GridRowId,
@@ -36,6 +38,7 @@ import type {
   GridValidRowModel,
 } from "../engine/types";
 import type { EditingCellState } from "../engine/useGridEngine";
+import { GridCell } from "./GridCell";
 import {
   CHECKBOX_COL_WIDTH,
   DETAIL_TOGGLE_COL_WIDTH,
@@ -46,12 +49,16 @@ export interface GridRowProps<
   R extends GridValidRowModel = GridValidRowModel,
 > {
   node: GridRowNode<R>;
+  rowIndex?: number;
   layouts: readonly ResolvedColumnLayout<R>[];
   allColumns: readonly GridColDef<R>[];
   totalWidth: number;
   rowHeight: number;
   api: GridApi;
   checkboxSelection?: boolean;
+  hasCheckboxColumn?: boolean;
+  CellSlot?: React.ComponentType<GridCellProps<any>> | null;
+  cellSlotProps?: Record<string, any>;
   isSelected: boolean;
   onToggleSelectRow: (id: GridRowId, checked: boolean) => void;
   hasDetailPanel: boolean;
@@ -102,12 +109,16 @@ export interface GridRowProps<
 
 export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
   node,
+  rowIndex = 2,
   layouts,
   allColumns,
   totalWidth,
   rowHeight,
   api,
   checkboxSelection = false,
+  hasCheckboxColumn = false,
+  CellSlot,
+  cellSlotProps,
   isSelected,
   onToggleSelectRow,
   hasDetailPanel,
@@ -249,10 +260,15 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
     );
   };
 
+  const showSyntheticCheckbox = checkboxSelection && !hasCheckboxColumn;
+  const leadingColOffset = (showSyntheticCheckbox ? 1 : 0) + (hasDetailPanel ? 1 : 0);
+  const CellComponent = (CellSlot ?? GridCell) as React.ComponentType<GridCellProps<R>>;
+
   return (
     <Box
       className={joinGridClasses(
         omniGridClasses.row,
+        "MuiDataGrid-row",
         classes?.row,
         isSelected && omniGridClasses.rowSelected,
         isSelected && classes?.rowSelected,
@@ -268,6 +284,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
       <Stack
         direction="row"
         role="row"
+        aria-rowindex={rowIndex}
         aria-selected={isSelected}
         onClick={(e) => {
           if (!isGroup && onRowClick) onRowClick(rowParams, e);
@@ -292,9 +309,16 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           },
         }}
       >
-        {checkboxSelection && (
+        {showSyntheticCheckbox && (
           <Box
             role="gridcell"
+            aria-colindex={1}
+            aria-selected={isSelected}
+            className={joinGridClasses(
+              omniGridClasses.cellCheckbox,
+              "MuiDataGrid-cellCheckbox",
+              classes?.cellCheckbox
+            )}
             sx={{
               width: CHECKBOX_COL_WIDTH,
               flexShrink: 0,
@@ -328,6 +352,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
         {hasDetailPanel && (
           <Box
             role="gridcell"
+            aria-colindex={showSyntheticCheckbox ? 2 : 1}
             sx={{
               width: DETAIL_TOGGLE_COL_WIDTH,
               flexShrink: 0,
@@ -335,7 +360,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               alignItems: "center",
               justifyContent: "center",
               position: "sticky",
-              left: checkboxSelection ? CHECKBOX_COL_WIDTH : 0,
+              left: showSyntheticCheckbox ? CHECKBOX_COL_WIDTH : 0,
               zIndex: 2,
               bgcolor: "inherit",
               borderRight: showCellVerticalBorder ? 1 : 0,
@@ -359,21 +384,28 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           </Box>
         )}
 
-        {layouts.map((layout) => {
+        {layouts.map((layout, layoutIdx) => {
           const { colDef: col, width, pinnedSide, stickyOffset } = layout;
+          const isCheckCol = col.field === GRID_CHECKBOX_SELECTION_FIELD;
           const isEditing =
-            editingCell?.id === node.id && editingCell?.field === col.field;
+            !isCheckCol &&
+            editingCell?.id === node.id &&
+            editingCell?.field === col.field;
           const isTreeGroupCol = col.field === "__tree_data_group__";
 
           const rawVal = isTreeGroupCol
             ? (node.groupingKey ?? "")
-            : getCellValue(node.row, col);
+            : isCheckCol
+              ? isSelected
+              : getCellValue(node.row, col);
           const formatted = isTreeGroupCol
             ? String(rawVal)
-            : formatCellValue(rawVal, node.row, col);
+            : isCheckCol
+              ? ""
+              : formatCellValue(rawVal, node.row, col);
 
           const isNumeric = col.type === "number";
-          const align = col.align ?? (isNumeric ? "right" : "left");
+          const align = col.align ?? (isNumeric ? "right" : isCheckCol ? "center" : "left");
 
           const cellParams: GridCellParams<R> = {
             id: node.id,
@@ -382,7 +414,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
             formattedValue: formatted,
             row: node.row,
             colDef: col,
-            isEditable: Boolean(col.editable),
+            isEditable: !isCheckCol && Boolean(col.editable),
             hasFocus:
               focusedCell?.id === node.id && focusedCell?.field === col.field,
             tabIndex:
@@ -393,6 +425,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
 
           const canEdit =
             !isGroup &&
+            !isCheckCol &&
             col.editable === true &&
             (!isCellEditable || isCellEditable(cellParams));
 
@@ -443,14 +476,107 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               })[aggFnName]
             : undefined;
 
+          const defaultContent = isCheckCol ? (
+            !isGroup ? (
+              <Checkbox
+                size="small"
+                className={joinGridClasses(
+                  omniGridClasses.checkboxInput,
+                  classes?.checkboxInput
+                )}
+                checked={isSelected}
+                onChange={(e) => onToggleSelectRow(node.id, e.target.checked)}
+                onClick={(e) => e.stopPropagation()}
+                inputProps={{ "aria-label": `Select row ${node.id}` }}
+              />
+            ) : null
+          ) : isEditing ? (
+            renderEditInput(col, editingCell.value)
+          ) : isTreeGroupCol ? (
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={0.5}
+              sx={{ pl: node.depth * 2.5, minWidth: 0, width: "100%" }}
+            >
+              {isGroup ? (
+                <IconButton
+                  size="small"
+                  aria-label={
+                    node.isExpanded ? "Collapse group" : "Expand group"
+                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleRowExpansion(node.id);
+                  }}
+                  sx={{ p: 0.25 }}
+                >
+                  {node.isExpanded ? (
+                    <KeyboardArrowDownIcon fontSize="small" />
+                  ) : (
+                    <KeyboardArrowRightIcon fontSize="small" />
+                  )}
+                </IconButton>
+              ) : (
+                <Box sx={{ width: 22, flexShrink: 0 }} />
+              )}
+              <Typography variant="body2" fontWeight={isGroup ? 600 : 400} noWrap>
+                {node.groupingKey}
+                {isGroup && node.descendantCount !== undefined
+                  ? ` (${node.descendantCount})`
+                  : ""}
+              </Typography>
+            </Stack>
+          ) : isGroup ? (
+            aggVal !== undefined && aggVal !== null ? (
+              <Typography variant="body2" fontWeight={600} noWrap>
+                {aggFn?.valueFormatter
+                  ? aggFn.valueFormatter(aggVal)
+                  : String(aggVal)}
+              </Typography>
+            ) : null
+          ) : col.renderCell ? (
+            col.renderCell({ ...cellParams, api })
+          ) : col.type === "actions" && col.getActions ? (
+            <Stack direction="row" spacing={0.5}>
+              {col.getActions(rowParams)}
+            </Stack>
+          ) : col.type === "boolean" ? (
+            rawVal ? (
+              <CheckIcon fontSize="small" color="success" />
+            ) : (
+              <CloseIcon fontSize="small" color="disabled" />
+            )
+          ) : (
+            <Typography variant="body2" noWrap title={formatted}>
+              {formatted}
+            </Typography>
+          );
+
+          const colIndex = leadingColOffset + layoutIdx;
+
           return (
-            <Box
+            <CellComponent
               key={col.field}
-              role="gridcell"
+              {...cellSlotProps}
+              rowId={node.id}
+              column={col}
+              row={node.row}
+              field={col.field}
+              width={width}
+              colIndex={colIndex}
+              rowIndex={rowIndex}
+              value={rawVal}
+              formattedValue={formatted}
+              align={align}
+              isEditable={canEdit}
+              hasFocus={isFocused}
+              tabIndex={cellParams.tabIndex}
+              isSelected={cellSelection ? isCellSelected : isSelected}
+              showRightBorder={showCellVerticalBorder}
               className={joinGridClasses(
-                omniGridClasses.cell,
                 classes?.cell,
-                isFocused && omniGridClasses.cellFocused,
+                isCheckCol && classes?.cellCheckbox,
                 isFocused && classes?.cellFocused,
                 isCellSelected && omniGridClasses.cellSelected,
                 isCellSelected && classes?.cellSelected,
@@ -463,103 +589,30 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                 colCellClass,
                 extraCellClass
               )}
+              sx={{
+                outline: isFocused
+                  ? `2px solid ${theme.palette.primary.main}`
+                  : undefined,
+                bgcolor: isCellSelected ? "primary.main" : undefined,
+                color: isCellSelected ? "primary.contrastText" : undefined,
+                ...stickySx,
+              }}
               onMouseDown={(e) => onCellMouseDown(node.id, col.field, e)}
               onMouseEnter={() => onCellMouseEnter(node.id, col.field)}
               onContextMenu={(e) => onContextMenuCell?.(e, node.id, col.field)}
-              onClick={(e) => onCellClick?.(cellParams, e)}
+              onClick={(e) => {
+                if (isCheckCol) e.stopPropagation();
+                onCellClick?.(cellParams, e);
+              }}
               onDoubleClick={(e) => {
                 onCellDoubleClick?.(cellParams, e);
                 if (canEdit) {
                   onStartEdit({ id: node.id, field: col.field });
                 }
               }}
-              sx={{
-                width,
-                flexShrink: 0,
-                px: 1.5,
-                display: "flex",
-                alignItems: "center",
-                justifyContent:
-                  align === "right"
-                    ? "flex-end"
-                    : align === "center"
-                      ? "center"
-                      : "flex-start",
-                overflow: "hidden",
-                borderRight: showCellVerticalBorder ? 1 : 0,
-                borderColor: "divider",
-                outline: isFocused
-                  ? `2px solid ${theme.palette.primary.main}`
-                  : undefined,
-                outlineOffset: "-2px",
-                bgcolor: isCellSelected ? "primary.main" : undefined,
-                color: isCellSelected ? "primary.contrastText" : undefined,
-                ...stickySx,
-              }}
             >
-              {isEditing ? (
-                renderEditInput(col, editingCell.value)
-              ) : isTreeGroupCol ? (
-                <Stack
-                  direction="row"
-                  alignItems="center"
-                  spacing={0.5}
-                  sx={{ pl: node.depth * 2.5, minWidth: 0, width: "100%" }}
-                >
-                  {isGroup ? (
-                    <IconButton
-                      size="small"
-                      aria-label={
-                        node.isExpanded ? "Collapse group" : "Expand group"
-                      }
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleRowExpansion(node.id);
-                      }}
-                      sx={{ p: 0.25 }}
-                    >
-                      {node.isExpanded ? (
-                        <KeyboardArrowDownIcon fontSize="small" />
-                      ) : (
-                        <KeyboardArrowRightIcon fontSize="small" />
-                      )}
-                    </IconButton>
-                  ) : (
-                    <Box sx={{ width: 22, flexShrink: 0 }} />
-                  )}
-                  <Typography variant="body2" fontWeight={isGroup ? 600 : 400} noWrap>
-                    {node.groupingKey}
-                    {isGroup && node.descendantCount !== undefined
-                      ? ` (${node.descendantCount})`
-                      : ""}
-                  </Typography>
-                </Stack>
-              ) : isGroup ? (
-                aggVal !== undefined && aggVal !== null ? (
-                  <Typography variant="body2" fontWeight={600} noWrap>
-                    {aggFn?.valueFormatter
-                      ? aggFn.valueFormatter(aggVal)
-                      : String(aggVal)}
-                  </Typography>
-                ) : null
-              ) : col.renderCell ? (
-                col.renderCell({ ...cellParams, api })
-              ) : col.type === "actions" && col.getActions ? (
-                <Stack direction="row" spacing={0.5}>
-                  {col.getActions(rowParams)}
-                </Stack>
-              ) : col.type === "boolean" ? (
-                rawVal ? (
-                  <CheckIcon fontSize="small" color="success" />
-                ) : (
-                  <CloseIcon fontSize="small" color="disabled" />
-                )
-              ) : (
-                <Typography variant="body2" noWrap title={formatted}>
-                  {formatted}
-                </Typography>
-              )}
-            </Box>
+              {defaultContent}
+            </CellComponent>
           );
         })}
       </Stack>

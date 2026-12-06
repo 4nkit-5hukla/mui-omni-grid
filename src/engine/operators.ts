@@ -221,6 +221,7 @@ const OPERATORS_BY_TYPE: Record<GridColType, GridFilterOperator[]> = {
   boolean: BOOLEAN_FILTER_OPERATORS,
   singleSelect: SINGLE_SELECT_FILTER_OPERATORS,
   actions: [],
+  custom: STRING_FILTER_OPERATORS,
 };
 
 export function getFilterOperatorsForColumn<

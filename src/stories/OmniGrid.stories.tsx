@@ -11,9 +11,18 @@ import {
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import { OmniGrid } from "../components/OmniGrid";
-import { omniGridClasses } from "../engine/classes";
-import type { GridApi, GridColDef, GridDataSource } from "../engine/types";
+import {
+  GRID_CHECKBOX_SELECTION_COL_DEF,
+  GRID_CHECKBOX_SELECTION_FIELD,
+  GridCell,
+  OmniGrid,
+  omniGridClasses,
+  type GridApi,
+  type GridCellProps,
+  type GridColDef,
+  type GridDataSource,
+  type GridRowSelectionModel,
+} from "../index";
 
 interface Employee {
   id: number;
@@ -551,4 +560,74 @@ export const ClassesAndThemeCustomization: Story = {
       />
     </Box>
   ),
+};
+
+export const V9CompatibilityAndPinnedCheckbox: Story = {
+  render: () => {
+    const [loading, setLoading] = useState(false);
+    const [selectionModel, setSelectionModel] = useState<GridRowSelectionModel>({
+      type: "include",
+      ids: new Set([1, 2]),
+    });
+
+    const cols: GridColDef<Employee>[] = [
+      { ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 52 },
+      { field: "name", headerName: "Name", width: 200, display: "flex", sortable: false },
+      { field: "department", headerName: "Department", width: 160, display: "flex" },
+      { field: "role", headerName: "Role", width: 180, display: "block" },
+      {
+        field: "salary",
+        headerName: "Salary",
+        width: 140,
+        type: "number",
+        valueFormatter: (v) => (v ? `$${Number(v).toLocaleString()}` : "-"),
+      },
+      { field: "location", headerName: "Location", width: 180 },
+    ];
+
+    return (
+      <Stack spacing={1.5}>
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+          <Button
+            size="small"
+            variant="outlined"
+            onClick={() => setLoading((prev) => !prev)}
+          >
+            {loading ? "Stop Loading" : "Simulate Linear Loading"}
+          </Button>
+          <Typography variant="body2" color="text.secondary">
+            Selected ({selectionModel.type}): {Array.from(selectionModel.ids).join(", ") || "none"} · Hold Shift + Mouse Wheel to scroll sideways
+          </Typography>
+        </Stack>
+        <OmniGrid
+          rows={EMPLOYEES.slice(0, 12)}
+          columns={cols}
+          rowCount={50}
+          paginationMode="server"
+          initialState={{ pagination: { paginationModel: { pageSize: 20 } } }}
+          pageSizeOptions={[20]}
+          checkboxSelection
+          loading={loading}
+          rowHeight={46}
+          columnHeaderHeight={42}
+          pinnedColumns={{ left: [GRID_CHECKBOX_SELECTION_FIELD, "name"] }}
+          rowSelectionModel={selectionModel}
+          onRowSelectionModelChange={setSelectionModel}
+          slots={{
+            cell: (cellProps: GridCellProps) =>
+              cellProps.column.field === "name" ? (
+                <GridCell {...cellProps}>
+                  <Typography variant="body2" fontWeight={600} color="primary">
+                    {cellProps.row.name}
+                  </Typography>
+                </GridCell>
+              ) : (
+                <GridCell {...cellProps} />
+              ),
+            footer: () => null,
+          }}
+        />
+      </Stack>
+    );
+  },
 };

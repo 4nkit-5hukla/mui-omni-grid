@@ -16,9 +16,11 @@ export type GridColType =
   | "dateTime"
   | "boolean"
   | "singleSelect"
-  | "actions";
+  | "actions"
+  | "custom";
 
 export type GridAlignment = "left" | "right" | "center";
+export type GridColDisplay = "flex" | "block";
 export type GridSortDirection = "asc" | "desc" | null | undefined;
 export type GridDensity = "compact" | "standard" | "comfortable";
 export type GridEditMode = "cell" | "row";
@@ -63,7 +65,11 @@ export interface GridPaginationModel {
   pageSize: number;
 }
 
-export type GridRowSelectionModel = GridRowId[];
+export interface GridRowSelectionModel {
+  type: "include" | "exclude";
+  ids: Set<GridRowId>;
+}
+export type GridLegacyRowSelectionModel = GridRowId[];
 export type GridCellSelectionModel = Record<GridRowId, Record<string, boolean>>;
 
 export interface GridCellCoordinates {
@@ -184,6 +190,7 @@ export interface GridColDef<
   disableExport?: boolean;
   align?: GridAlignment;
   headerAlign?: GridAlignment;
+  display?: GridColDisplay;
   valueGetter?: (value: V, row: R, column: GridColDef<R, V, F>) => any;
   valueFormatter?: (value: V, row: R, column: GridColDef<R, V, F>) => F;
   valueParser?: (value: any, row: R, column: GridColDef<R, V, F>) => V;
@@ -200,6 +207,37 @@ export interface GridColDef<
   headerClassName?: string | ((params: GridColumnHeaderParams<R>) => string);
   cellClassName?: string | ((params: GridCellParams<R, V, F>) => string);
   colSpan?: number | ((value: V, row: R, column: GridColDef<R, V, F>) => number);
+}
+
+export interface GridCellProps<
+  R extends GridValidRowModel = GridValidRowModel,
+  V = any,
+  F = V,
+> {
+  rowId: GridRowId;
+  column: GridColDef<R, V, F>;
+  row: R;
+  field: string;
+  width: number;
+  colIndex: number;
+  rowIndex?: number;
+  value?: V;
+  formattedValue?: F;
+  align?: GridAlignment;
+  isEditable?: boolean;
+  hasFocus?: boolean;
+  tabIndex?: 0 | -1;
+  isSelected?: boolean;
+  showRightBorder?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  sx?: SxProps<Theme>;
+  children?: React.ReactNode;
+  onMouseDown?: (event: React.MouseEvent<HTMLDivElement>) => void;
+  onMouseEnter?: (event: React.MouseEvent<HTMLDivElement>) => void;
+  onContextMenu?: (event: React.MouseEvent<HTMLDivElement>) => void;
+  onClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
+  onDoubleClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
 }
 
 /** Internal/synthetic row node produced by the Data Pipeline. */
@@ -260,7 +298,8 @@ export interface GridDataSource<
 export interface GridInitialState {
   sorting?: { sortModel?: GridSortModel };
   filter?: { filterModel?: GridFilterModel };
-  pagination?: { paginationModel?: GridPaginationModel };
+  pagination?: { paginationModel?: Partial<GridPaginationModel> };
+  rowSelection?: { rowSelectionModel?: GridRowSelectionModel | GridRowId[] };
   columns?: {
     columnVisibilityModel?: GridColumnVisibilityModel;
     orderedFields?: string[];
@@ -273,6 +312,7 @@ export interface GridInitialState {
 }
 
 export interface GridApi {
+  rootElementRef?: React.RefObject<HTMLDivElement | null>;
   getRow: <R extends GridValidRowModel = GridValidRowModel>(
     id: GridRowId
   ) => R | null;
@@ -296,7 +336,7 @@ export interface GridApi {
     isSelected?: boolean,
     resetSelection?: boolean
   ) => void;
-  setRowSelectionModel: (model: GridRowSelectionModel) => void;
+  setRowSelectionModel: (model: GridRowSelectionModel | GridRowId[]) => void;
   setCellSelectionModel: (model: GridCellSelectionModel) => void;
   setColumnVisibility: (field: string, isVisible: boolean) => void;
   setColumnVisibilityModel: (model: GridColumnVisibilityModel) => void;
@@ -329,9 +369,11 @@ export interface GridApi {
   scrollToIndexes: (params: { rowIndex?: number; colIndex?: number }) => void;
 }
 
+export type GridApiCommon = GridApi;
 export type GridApiRef = React.MutableRefObject<GridApi | null>;
 
 export interface GridSlotsComponent {
+  cell?: React.ComponentType<GridCellProps<any>> | null;
   toolbar?: React.ComponentType<any> | null;
   footer?: React.ComponentType<any> | null;
   pagination?: React.ComponentType<any> | null;
@@ -342,6 +384,7 @@ export interface GridSlotsComponent {
 }
 
 export interface GridSlotProps {
+  cell?: Record<string, any>;
   toolbar?: Record<string, any>;
   footer?: Record<string, any>;
   pagination?: Record<string, any>;
@@ -408,7 +451,7 @@ export interface OmniGridProps<
   checkboxSelection?: boolean;
   disableRowSelectionOnClick?: boolean;
   isRowSelectable?: (params: GridRowParams<R>) => boolean;
-  rowSelectionModel?: GridRowSelectionModel;
+  rowSelectionModel?: GridRowSelectionModel | GridRowId[];
   onRowSelectionModelChange?: (model: GridRowSelectionModel) => void;
   disableMultipleRowSelection?: boolean;
 

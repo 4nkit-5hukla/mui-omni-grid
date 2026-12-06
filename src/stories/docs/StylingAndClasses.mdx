@@ -129,9 +129,14 @@ Use `getOmniGridUtilityClass(slot)` or `omniGridClasses.<slot>` to reference cla
       <td>Pinned top &amp; bottom rows</td>
     </tr>
     <tr>
-      <td><code>cell</code> / <code>cellFocused</code> / <code>cellSelected</code> / <code>cellEditing</code></td>
-      <td><code>OM-NI-cell</code> / <code>OM-NI-cellFocused</code> / <code>OM-NI-cellSelected</code> / <code>OM-NI-cellEditing</code></td>
-      <td>Grid data cells and active interaction states</td>
+      <td><code>cell</code> / <code>cellCheckbox</code> / <code>cellFocused</code> / <code>cellSelected</code> / <code>cellEditing</code></td>
+      <td><code>OM-NI-cell</code> / <code>OM-NI-cellCheckbox</code> / <code>OM-NI-cellFocused</code> / <code>OM-NI-cellSelected</code> / <code>OM-NI-cellEditing</code></td>
+      <td>Grid data cells, checkbox cells (plus <code>MuiDataGrid-cell</code> / <code>MuiDataGrid-cellCheckbox</code>), and active states</td>
+    </tr>
+    <tr>
+      <td><code>menuIcon</code> / <code>columnSeparator</code> / <code>columnHeaderTitle</code></td>
+      <td><code>OM-NI-menuIcon</code> / <code>OM-NI-columnSeparator</code> / <code>OM-NI-columnHeaderTitle</code></td>
+      <td>Column menu trigger, resize separator, and header label (also emits <code>MuiDataGrid-*</code> selectors)</td>
     </tr>
     <tr>
       <td><code>cellPinnedLeft</code> / <code>cellPinnedRight</code></td>
@@ -146,12 +151,14 @@ Use `getOmniGridUtilityClass(slot)` or `omniGridClasses.<slot>` to reference cla
     <tr>
       <td><code>overlay</code></td>
       <td><code>OM-NI-overlay</code></td>
-      <td>Loading &amp; empty-state overlays</td>
+      <td>Top <code>LinearProgress</code> loading bar &amp; empty-state overlays</td>
     </tr>
     <tr>
       <td><code>footerContainer</code> / <code>aggregationSummary</code> / <code>selectedRowCount</code></td>
       <td><code>OM-NI-footerContainer</code> / <code>OM-NI-aggregationSummary</code> / <code>OM-NI-selectedRowCount</code></td>
-      <td>Footer wrapper, aggregation summary badges, and selection counter</td>
+      <td>Footer wrapper (plus <code>MuiDataGrid-footerContainer</code>), aggregation summary badges, and selection counter</td>
     </tr>
   </tbody>
 </table>
+
+Also supports `slots.cell` with `<GridCell {...props}>...</GridCell>` (`GridCellProps`) and column `display: "flex" | "block"` alignment.

@@ -14,6 +14,7 @@ import {
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { GRID_CHECKBOX_SELECTION_FIELD } from "../engine/checkboxColumn";
 import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
 import { getFilterOperatorsForColumn } from "../engine/operators";
 import type {
@@ -41,6 +42,7 @@ export interface GridColumnHeadersProps<
   headerHeight: number;
   columnGroupingModel?: GridColumnGroupingModel;
   checkboxSelection?: boolean;
+  hasCheckboxColumn?: boolean;
   hasDetailPanel?: boolean;
   allRowsSelected: boolean;
   someRowsSelected: boolean;
@@ -75,6 +77,7 @@ export function GridColumnHeaders<
   headerHeight,
   columnGroupingModel,
   checkboxSelection = false,
+  hasCheckboxColumn = false,
   hasDetailPanel = false,
   allRowsSelected,
   someRowsSelected,
@@ -108,6 +111,9 @@ export function GridColumnHeaders<
   const [dragField, setDragField] = useState<string | null>(null);
 
   const groupRow = buildColumnGroupHeaderRow(layouts, columnGroupingModel);
+  const showSyntheticCheckbox = checkboxSelection && !hasCheckboxColumn;
+  const leadingColOffset =
+    (showSyntheticCheckbox ? 1 : 0) + (hasDetailPanel ? 1 : 0);
 
   const handleHeaderClick = (col: GridColDef<R>, e: React.MouseEvent) => {
     if (disableColumnSorting || col.sortable === false || col.type === "actions") {
@@ -178,6 +184,7 @@ export function GridColumnHeaders<
       role="rowgroup"
       className={joinGridClasses(
         omniGridClasses.columnHeaders,
+        "MuiDataGrid-columnHeaders",
         classes?.columnHeaders
       )}
       sx={{
@@ -200,7 +207,7 @@ export function GridColumnHeaders<
             borderColor: "divider",
           }}
         >
-          {checkboxSelection && (
+          {showSyntheticCheckbox && (
             <Box sx={{ width: CHECKBOX_COL_WIDTH, flexShrink: 0 }} />
           )}
           {hasDetailPanel && (
@@ -241,11 +248,20 @@ export function GridColumnHeaders<
       <Stack
         direction="row"
         role="row"
+        aria-rowindex={1}
         sx={{ height: headerHeight, alignItems: "stretch" }}
       >
-        {checkboxSelection && (
+        {showSyntheticCheckbox && (
           <Box
             role="columnheader"
+            aria-colindex={1}
+            className={joinGridClasses(
+              omniGridClasses.columnHeader,
+              "MuiDataGrid-columnHeader",
+              omniGridClasses.cellCheckbox,
+              "MuiDataGrid-cellCheckbox",
+              classes?.cellCheckbox
+            )}
             sx={{
               width: CHECKBOX_COL_WIDTH,
               flexShrink: 0,
@@ -262,6 +278,10 @@ export function GridColumnHeaders<
           >
             <Checkbox
               size="small"
+              className={joinGridClasses(
+                omniGridClasses.checkboxInput,
+                classes?.checkboxInput
+              )}
               checked={allRowsSelected}
               indeterminate={someRowsSelected && !allRowsSelected}
               onChange={(e) => onToggleSelectAll(e.target.checked)}
@@ -273,11 +293,12 @@ export function GridColumnHeaders<
         {hasDetailPanel && (
           <Box
             role="columnheader"
+            aria-colindex={showSyntheticCheckbox ? 2 : 1}
             sx={{
               width: DETAIL_TOGGLE_COL_WIDTH,
               flexShrink: 0,
               position: "sticky",
-              left: checkboxSelection ? CHECKBOX_COL_WIDTH : 0,
+              left: showSyntheticCheckbox ? CHECKBOX_COL_WIDTH : 0,
               zIndex: 5,
               bgcolor: "background.paper",
               borderRight: showColumnVerticalBorder ? 1 : 0,
@@ -288,10 +309,13 @@ export function GridColumnHeaders<
 
         {layouts.map((layout, idx) => {
           const { colDef: col, width, pinnedSide, stickyOffset } = layout;
+          const isCheckCol = col.field === GRID_CHECKBOX_SELECTION_FIELD;
+          const colIndex = leadingColOffset + idx;
           const sortItem = sortModel.find((s) => s.field === col.field);
           const sortIndex = sortModel.findIndex((s) => s.field === col.field);
           const isNumeric = col.type === "number";
-          const align = col.headerAlign ?? col.align ?? (isNumeric ? "right" : "left");
+          const align =
+            col.headerAlign ?? col.align ?? (isNumeric ? "right" : isCheckCol ? "center" : "left");
 
           const isPinned = pinnedSide !== null;
           const pinShadow =
@@ -314,11 +338,13 @@ export function GridColumnHeaders<
             : {};
 
           const canDrag =
+            !isCheckCol &&
             !disableColumnReorder &&
             col.disableReorder !== true &&
             !col.field.startsWith("__");
 
-          const isSortable = !disableColumnSorting && col.sortable !== false;
+          const isSortable =
+            !isCheckCol && !disableColumnSorting && col.sortable !== false;
           const extraHeaderClass =
             typeof col.headerClassName === "function"
               ? col.headerClassName({ field: col.field, colDef: col })
@@ -328,9 +354,13 @@ export function GridColumnHeaders<
             <Box
               key={col.field}
               role="columnheader"
+              aria-colindex={colIndex + 1}
               className={joinGridClasses(
                 omniGridClasses.columnHeader,
+                "MuiDataGrid-columnHeader",
                 classes?.columnHeader,
+                isCheckCol && omniGridClasses.cellCheckbox,
+                isCheckCol && "MuiDataGrid-cellCheckbox",
                 isSortable && omniGridClasses.columnHeaderSortable,
                 isSortable && classes?.columnHeaderSortable,
                 sortItem?.sort && omniGridClasses.columnHeaderSorted,
@@ -342,11 +372,13 @@ export function GridColumnHeaders<
                 extraHeaderClass
               )}
               aria-sort={
-                sortItem?.sort === "asc"
-                  ? "ascending"
-                  : sortItem?.sort === "desc"
-                    ? "descending"
-                    : "none"
+                isCheckCol
+                  ? undefined
+                  : sortItem?.sort === "asc"
+                    ? "ascending"
+                    : sortItem?.sort === "desc"
+                      ? "descending"
+                      : "none"
               }
               draggable={canDrag}
               onDragStart={() => setDragField(col.field)}
@@ -361,24 +393,24 @@ export function GridColumnHeaders<
                 }
                 setDragField(null);
               }}
-              onClick={(e) => handleHeaderClick(col, e)}
+              onClick={(e) => {
+                if (!isCheckCol) handleHeaderClick(col, e);
+              }}
               sx={{
                 width,
                 flexShrink: 0,
-                px: 1.5,
+                px: isCheckCol ? 0 : 1.5,
                 display: "flex",
                 alignItems: "center",
-                justifyContent:
-                  align === "right"
+                justifyContent: isCheckCol
+                  ? "center"
+                  : align === "right"
                     ? "flex-end"
                     : align === "center"
                       ? "center"
                       : "space-between",
                 position: "relative",
-                cursor:
-                  !disableColumnSorting && col.sortable !== false
-                    ? "pointer"
-                    : "default",
+                cursor: isSortable ? "pointer" : "default",
                 userSelect: "none",
                 borderRight: showColumnVerticalBorder ? 1 : 0,
                 borderColor: "divider",
@@ -386,96 +418,120 @@ export function GridColumnHeaders<
                 ...stickySx,
               }}
             >
-              <Stack
-                direction="row"
-                alignItems="center"
-                spacing={0.5}
-                sx={{
-                  minWidth: 0,
-                  flex: 1,
-                  justifyContent:
-                    align === "right"
-                      ? "flex-end"
-                      : align === "center"
-                        ? "center"
-                        : "flex-start",
-                }}
-              >
-                {col.renderHeader ? (
-                  col.renderHeader({ field: col.field, colDef: col })
-                ) : (
-                  <Typography
-                    variant="subtitle2"
-                    fontWeight={600}
-                    noWrap
-                    className={joinGridClasses(
-                      omniGridClasses.columnHeaderTitle,
-                      classes?.columnHeaderTitle
-                    )}
-                    title={col.description ?? col.headerName ?? col.field}
-                  >
-                    {col.headerName ?? col.field}
-                  </Typography>
-                )}
-
-                {sortItem?.sort === "asc" && (
-                  <ArrowUpwardIcon sx={{ fontSize: 16, flexShrink: 0 }} />
-                )}
-                {sortItem?.sort === "desc" && (
-                  <ArrowDownwardIcon sx={{ fontSize: 16, flexShrink: 0 }} />
-                )}
-                {sortModel.length > 1 && sortIndex >= 0 && (
-                  <Typography variant="caption" color="text.secondary">
-                    {sortIndex + 1}
-                  </Typography>
-                )}
-              </Stack>
-
-              {!disableColumnMenu &&
-                !col.disableColumnMenu &&
-                !col.field.startsWith("__") && (
-                  <IconButton
-                    size="small"
-                    className="omni-col-actions"
-                    aria-label={`${col.headerName ?? col.field} menu`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setMenuAnchor({ el: e.currentTarget, col });
-                    }}
-                    sx={{
-                      opacity: 0,
-                      transition: "opacity 0.15s",
-                      ml: 0.25,
-                      p: 0.25,
-                    }}
-                  >
-                    <MoreVertIcon sx={{ fontSize: 16 }} />
-                  </IconButton>
-                )}
-
-              {!disableColumnResize && col.resizable !== false && (
-                <Box
+              {isCheckCol ? (
+                <Checkbox
+                  size="small"
                   className={joinGridClasses(
-                    omniGridClasses.columnSeparator,
-                    classes?.columnSeparator
+                    omniGridClasses.checkboxInput,
+                    classes?.checkboxInput
                   )}
-                  onMouseDown={(e) =>
-                    handleResizeMouseDown(e, col.field, width)
-                  }
+                  checked={allRowsSelected}
+                  indeterminate={someRowsSelected && !allRowsSelected}
+                  onChange={(e) => onToggleSelectAll(e.target.checked)}
                   onClick={(e) => e.stopPropagation()}
-                  sx={{
-                    position: "absolute",
-                    right: 0,
-                    top: "20%",
-                    bottom: "20%",
-                    width: 6,
-                    cursor: "col-resize",
-                    "&:hover": {
-                      borderRight: 2,
-                      borderColor: "primary.main",
-                    },
-                  }}
+                  inputProps={{ "aria-label": "Select all rows" }}
                 />
+              ) : (
+                <>
+                  <Stack
+                    direction="row"
+                    alignItems="center"
+                    spacing={0.5}
+                    sx={{
+                      minWidth: 0,
+                      flex: 1,
+                      justifyContent:
+                        align === "right"
+                          ? "flex-end"
+                          : align === "center"
+                            ? "center"
+                            : "flex-start",
+                    }}
+                  >
+                    {col.renderHeader ? (
+                      col.renderHeader({ field: col.field, colDef: col })
+                    ) : (
+                      <Typography
+                        variant="subtitle2"
+                        fontWeight={600}
+                        noWrap
+                        className={joinGridClasses(
+                          omniGridClasses.columnHeaderTitle,
+                          "MuiDataGrid-columnHeaderTitle",
+                          classes?.columnHeaderTitle
+                        )}
+                        title={col.description ?? col.headerName ?? col.field}
+                      >
+                        {col.headerName ?? col.field}
+                      </Typography>
+                    )}
+
+                    {sortItem?.sort === "asc" && (
+                      <ArrowUpwardIcon sx={{ fontSize: 16, flexShrink: 0 }} />
+                    )}
+                    {sortItem?.sort === "desc" && (
+                      <ArrowDownwardIcon sx={{ fontSize: 16, flexShrink: 0 }} />
+                    )}
+                    {sortModel.length > 1 && sortIndex >= 0 && (
+                      <Typography variant="caption" color="text.secondary">
+                        {sortIndex + 1}
+                      </Typography>
+                    )}
+                  </Stack>
+
+                  {!disableColumnMenu &&
+                    !col.disableColumnMenu &&
+                    !col.field.startsWith("__") && (
+                      <IconButton
+                        size="small"
+                        className={joinGridClasses(
+                          "omni-col-actions",
+                          omniGridClasses.menuIcon,
+                          "MuiDataGrid-menuIcon",
+                          classes?.menuIcon
+                        )}
+                        aria-label={`${col.headerName ?? col.field} menu`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setMenuAnchor({ el: e.currentTarget, col });
+                        }}
+                        sx={{
+                          opacity: 0,
+                          transition: "opacity 0.15s",
+                          ml: 0.25,
+                          p: 0.25,
+                        }}
+                      >
+                        <MoreVertIcon sx={{ fontSize: 16 }} />
+                      </IconButton>
+                    )}
+
+                  {!disableColumnResize && col.resizable !== false && (
+                    <Box
+                      className={joinGridClasses(
+                        omniGridClasses.columnSeparator,
+                        "MuiDataGrid-columnSeparator",
+                        classes?.columnSeparator
+                      )}
+                      onMouseDown={(e) =>
+                        handleResizeMouseDown(e, col.field, width)
+                      }
+                      onClick={(e) => e.stopPropagation()}
+                      sx={{
+                        position: "absolute",
+                        right: 0,
+                        top: "20%",
+                        bottom: "20%",
+                        width: 6,
+                        cursor: "col-resize",
+                        "&:hover": {
+                          borderRight: 2,
+                          borderColor: "primary.main",
+                        },
+                      }}
+                    />
+                  )}
+                </>
               )}
             </Box>
           );
@@ -497,7 +553,7 @@ export function GridColumnHeaders<
             borderColor: "divider",
           }}
         >
-          {checkboxSelection && (
+          {showSyntheticCheckbox && (
             <Box sx={{ width: CHECKBOX_COL_WIDTH, flexShrink: 0 }} />
           )}
           {hasDetailPanel && (

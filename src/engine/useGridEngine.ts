@@ -1,4 +1,6 @@
+import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { GRID_CHECKBOX_SELECTION_FIELD } from "./checkboxColumn";
 import { copyTextToClipboard, serializeSelectionToTsv } from "./clipboard";
 import {
   buildCsvString,
@@ -7,6 +9,12 @@ import {
   exportToPrint,
 } from "./export";
 import { computeGridRows, resolveRowId } from "./pipeline";
+import {
+  EMPTY_ROW_SELECTION_MODEL,
+  isRowSelectedInModel,
+  toggleRowInSelectionModel,
+  type GridRowSelectionModelInput,
+} from "./selection";
 import type {
   GridAggregationModel,
   GridApi,
@@ -20,7 +28,6 @@ import type {
   GridPinnedPosition,
   GridRowGroupingModel,
   GridRowId,
-  GridRowSelectionModel,
   GridSortModel,
   GridValidRowModel,
   OmniGridProps,
@@ -60,7 +67,8 @@ export interface EditingCellState {
 
 export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
   props: OmniGridProps<R>,
-  scrollToIndexesImpl?: (params: { rowIndex?: number; colIndex?: number }) => void
+  scrollToIndexesImpl?: (params: { rowIndex?: number; colIndex?: number }) => void,
+  rootElementRef?: React.RefObject<HTMLDivElement | null>
 ) {
   const {
     rows: propRows,
@@ -71,7 +79,7 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
     sortingMode = "client",
     filterMode = "client",
     paginationMode = "client",
-    pagination = false,
+    pagination: propPagination,
     rowCount: propRowCount,
     treeData = false,
     getTreeDataPath,
@@ -114,18 +122,32 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
     props.onFilterModelChange
   );
 
+  const pagination =
+    propPagination ??
+    (paginationMode === "server" ||
+      propRowCount !== undefined ||
+      props.paginationModel !== undefined ||
+      initialState?.pagination !== undefined);
+
+  const initialPaginationModel: GridPaginationModel = {
+    page: initialState?.pagination?.paginationModel?.page ?? 0,
+    pageSize: initialState?.pagination?.paginationModel?.pageSize ?? 25,
+  };
+
   const [paginationModel, setPaginationModel] =
     useControllableState<GridPaginationModel>(
       props.paginationModel,
-      initialState?.pagination?.paginationModel ?? { page: 0, pageSize: 25 },
+      initialPaginationModel,
       props.onPaginationModelChange
     );
 
   const [rowSelectionModel, setRowSelectionModel] =
-    useControllableState<GridRowSelectionModel>(
+    useControllableState<GridRowSelectionModelInput>(
       props.rowSelectionModel,
-      [],
-      props.onRowSelectionModelChange
+      initialState?.rowSelection?.rowSelectionModel ?? EMPTY_ROW_SELECTION_MODEL,
+      props.onRowSelectionModelChange as
+        | ((next: GridRowSelectionModelInput) => void)
+        | undefined
     );
 
   const [cellSelectionModel, setCellSelectionModel] =
@@ -294,6 +316,24 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
     groupingColDef,
   ]);
 
+  const hasCheckboxColumn = useMemo(
+    () => allColumns.some((c) => c.field === GRID_CHECKBOX_SELECTION_FIELD),
+    [allColumns]
+  );
+
+  const effectivePinnedColumns = useMemo<GridPinnedColumnFields>(() => {
+    const left = pinnedColumns.left ?? [];
+    const right = pinnedColumns.right ?? [];
+    if (
+      hasCheckboxColumn &&
+      !left.includes(GRID_CHECKBOX_SELECTION_FIELD) &&
+      !right.includes(GRID_CHECKBOX_SELECTION_FIELD)
+    ) {
+      return { left: [GRID_CHECKBOX_SELECTION_FIELD, ...left], right };
+    }
+    return { left, right };
+  }, [hasCheckboxColumn, pinnedColumns]);
+
   const visibleColumns = useMemo(() => {
     const groupFields = new Set(rowGroupingModel);
     const filtered = allColumns.filter((c) => {
@@ -302,16 +342,24 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
       return true;
     });
 
-    // Order by pinned left -> center -> pinned right
-    const leftSet = new Set(pinnedColumns.left ?? []);
-    const rightSet = new Set(pinnedColumns.right ?? []);
-    const leftCols = filtered.filter((c) => leftSet.has(c.field));
-    const rightCols = filtered.filter((c) => rightSet.has(c.field));
+    // Order by pinned left (respecting pinnedColumns.left order) -> center -> pinned right
+    const leftFields = effectivePinnedColumns.left ?? [];
+    const rightFields = effectivePinnedColumns.right ?? [];
+    const leftSet = new Set(leftFields);
+    const rightSet = new Set(rightFields);
+    const byField = new Map(filtered.map((c) => [c.field, c]));
+
+    const leftCols = leftFields
+      .map((f) => byField.get(f))
+      .filter((c): c is GridColDef<R> => Boolean(c));
+    const rightCols = rightFields
+      .map((f) => byField.get(f))
+      .filter((c): c is GridColDef<R> => Boolean(c));
     const centerCols = filtered.filter(
       (c) => !leftSet.has(c.field) && !rightSet.has(c.field)
     );
     return [...leftCols, ...centerCols, ...rightCols];
-  }, [allColumns, columnVisibilityModel, pinnedColumns, rowGroupingModel]);
+  }, [allColumns, columnVisibilityModel, effectivePinnedColumns, rowGroupingModel]);
 
   // Run Data Pipeline
   const pipeline = useMemo(
@@ -508,14 +556,16 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
 
   const apiObj = useMemo<GridApi>(
     () => ({
+      rootElementRef,
       getRow: <T extends GridValidRowModel = GridValidRowModel>(id: GridRowId) =>
         (pipeline.rowLookup.get(id) ?? null) as unknown as T | null,
       getAllRowIds: () => Array.from(pipeline.rowLookup.keys()),
       getSelectedRows: () => {
         const map = new Map<GridRowId, GridValidRowModel>();
-        for (const id of rowSelectionModel) {
-          const r = pipeline.rowLookup.get(id);
-          if (r) map.set(id, r);
+        for (const [id, r] of pipeline.rowLookup.entries()) {
+          if (isRowSelectedInModel(rowSelectionModel, id)) {
+            map.set(id, r);
+          }
         }
         return map;
       },
@@ -531,21 +581,25 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
         setPaginationModel((prev) => ({ ...prev, pageSize, page: 0 })),
       selectRow: (id, isSelected = true, resetSelection = false) => {
         setRowSelectionModel((prev) => {
-          const base = resetSelection ? [] : prev;
-          if (isSelected) {
-            return base.includes(id) ? base : [...base, id];
-          }
-          return base.filter((x) => x !== id);
+          const base = resetSelection
+            ? Array.isArray(prev)
+              ? []
+              : EMPTY_ROW_SELECTION_MODEL
+            : prev;
+          return toggleRowInSelectionModel(base, id, isSelected);
         });
       },
       selectRows: (ids, isSelected = true, resetSelection = false) => {
         setRowSelectionModel((prev) => {
-          const set = new Set(resetSelection ? [] : prev);
+          let next: GridRowSelectionModelInput = resetSelection
+            ? Array.isArray(prev)
+              ? []
+              : EMPTY_ROW_SELECTION_MODEL
+            : prev;
           for (const id of ids) {
-            if (isSelected) set.add(id);
-            else set.delete(id);
+            next = toggleRowInSelectionModel(next, id, isSelected);
           }
-          return Array.from(set);
+          return next;
         });
       },
       setRowSelectionModel,
@@ -632,6 +686,7 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
       clipboardCopyCellDelimiter,
       onClipboardCopy,
       scrollToIndexesImpl,
+      rootElementRef,
     ]
   );
 
@@ -646,6 +701,8 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
     api: apiObj,
     allColumns,
     visibleColumns,
+    hasCheckboxColumn,
+    pagination,
     pipeline,
     loading: Boolean(props.loading || dsLoading),
     sortModel,
@@ -660,7 +717,7 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
     setCellSelectionModel,
     columnVisibilityModel,
     setColumnVisibilityModel,
-    pinnedColumns,
+    pinnedColumns: effectivePinnedColumns,
     setPinnedColumns,
     pinColumn,
     density,

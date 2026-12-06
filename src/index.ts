@@ -8,6 +8,12 @@ export { GridToolbar } from "./components/GridToolbar";
 export { GridFooter } from "./components/GridFooter";
 export { GridFilterPanel } from "./components/GridFilterPanel";
 export { GridColumnsPanel } from "./components/GridColumnsPanel";
+export { GridCell } from "./components/GridCell";
+
+export {
+  GRID_CHECKBOX_SELECTION_FIELD,
+  GRID_CHECKBOX_SELECTION_COL_DEF,
+} from "./engine/checkboxColumn";
 
 export {
   OMNI_GRID_CLASS_PREFIX,
@@ -15,7 +21,7 @@ export {
   omniGridClasses,
   gridClasses,
 } from "./engine/classes";
-export type { OmniGridClasses } from "./engine/classes";
+export type { OmniGridClasses, GridClasses } from "./engine/classes";
 
 export { useGridEngine } from "./engine/useGridEngine";
 export {

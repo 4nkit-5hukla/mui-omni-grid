@@ -17,6 +17,7 @@ export interface OmniGridClasses {
   columnHeaderPinnedLeft: string;
   columnHeaderPinnedRight: string;
   columnSeparator: string;
+  menuIcon: string;
   headerFilterRow: string;
   virtualScroller: string;
   virtualScrollerContent: string;
@@ -26,6 +27,7 @@ export interface OmniGridClasses {
   rowPinnedTop: string;
   rowPinnedBottom: string;
   cell: string;
+  cellCheckbox: string;
   cellFocused: string;
   cellSelected: string;
   cellEditing: string;
@@ -52,6 +54,7 @@ export const omniGridClasses: OmniGridClasses = {
   columnHeaderPinnedLeft: getOmniGridUtilityClass("columnHeaderPinnedLeft"),
   columnHeaderPinnedRight: getOmniGridUtilityClass("columnHeaderPinnedRight"),
   columnSeparator: getOmniGridUtilityClass("columnSeparator"),
+  menuIcon: getOmniGridUtilityClass("menuIcon"),
   headerFilterRow: getOmniGridUtilityClass("headerFilterRow"),
   virtualScroller: getOmniGridUtilityClass("virtualScroller"),
   virtualScrollerContent: getOmniGridUtilityClass("virtualScrollerContent"),
@@ -61,6 +64,7 @@ export const omniGridClasses: OmniGridClasses = {
   rowPinnedTop: getOmniGridUtilityClass("rowPinnedTop"),
   rowPinnedBottom: getOmniGridUtilityClass("rowPinnedBottom"),
   cell: getOmniGridUtilityClass("cell"),
+  cellCheckbox: getOmniGridUtilityClass("cellCheckbox"),
   cellFocused: getOmniGridUtilityClass("cellFocused"),
   cellSelected: getOmniGridUtilityClass("cellSelected"),
   cellEditing: getOmniGridUtilityClass("cellEditing"),
@@ -76,6 +80,7 @@ export const omniGridClasses: OmniGridClasses = {
 
 /** Alias for drop-in familiarity */
 export const gridClasses = omniGridClasses;
+export type GridClasses = OmniGridClasses;
 
 export function joinGridClasses(
   ...parts: Array<string | false | null | undefined>

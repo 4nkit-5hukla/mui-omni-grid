@@ -8,10 +8,13 @@ import * as OmniGridStories from "../OmniGrid.stories";
 ## Row Selection
 
 - **Click selection**: Enabled by default (`disableRowSelectionOnClick` disables row-click toggling).
-- **Checkbox selection**: Pass `checkboxSelection` to render a sticky leading checkbox column with Select All / Indeterminate header support.
+- **Checkbox selection**: Pass `checkboxSelection`, or include `{ ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 52 }` inside `columns` (field `"__check__"`) and pin it with `pinnedColumns={{ left: [GRID_CHECKBOX_SELECTION_FIELD, "name"] }}`.
 - **Single-row mode**: Pass `disableMultipleRowSelection` to restrict selection to one row at a time.
+- **Keyboard & Wheel navigation**: Use arrow keys to move focus across cells, press `Space` to toggle row selection, and hold `Shift` + mouse wheel to scroll sideways.
 - **Conditional selectability**: Pass `isRowSelectable={(params) => params.row.active}` to prevent selection of specific rows.
-- **Controlled selection**: Use `rowSelectionModel` (`GridRowId[]`) and `onRowSelectionModelChange`.
+- **Controlled selection**: Use `rowSelectionModel` (`{ type: "include" | "exclude", ids: Set<GridRowId> }` or legacy `GridRowId[]`) and `onRowSelectionModelChange`. In `paginationMode="server"`, header Select All selects only the current page's rows.
+
+<Canvas of={OmniGridStories.V9CompatibilityAndPinnedCheckbox} />
 
 ---
 
