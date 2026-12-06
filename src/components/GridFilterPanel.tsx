@@ -11,7 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import { getFilterOperatorsForColumn } from "../engine/operators";
 import type {
   GridColDef,
@@ -86,11 +86,9 @@ export function GridFilterPanel<
     <Box sx={{ p: 2, minWidth: 420, maxWidth: 560 }}>
       <Stack
         direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        sx={{ mb: 1.5 }}
+        sx={{ mb: 1.5, alignItems: "center", justifyContent: "space-between" }}
       >
-        <Typography variant="subtitle2" fontWeight={600}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
           Filters
         </Typography>
         {items.length > 1 && (
@@ -130,14 +128,14 @@ export function GridFilterPanel<
               key={item.id ?? idx}
               direction="row"
               spacing={1}
-              alignItems="center"
+              sx={{ alignItems: "center" }}
             >
               <IconButton
                 size="small"
                 aria-label="Remove filter"
                 onClick={() => handleRemove(idx)}
               >
-                <DeleteOutlineIcon fontSize="small" />
+                <DeleteOutlinedIcon fontSize="small" />
               </IconButton>
 
               <FormControl size="small" sx={{ minWidth: 120 }}>
@@ -190,7 +188,10 @@ export function GridFilterPanel<
         })}
       </Stack>
 
-      <Stack direction="row" justifyContent="space-between" sx={{ mt: 2 }}>
+      <Stack
+        direction="row"
+        sx={{ mt: 2, justifyContent: "space-between" }}
+      >
         <Button
           size="small"
           startIcon={<AddIcon />}

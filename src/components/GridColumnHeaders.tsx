@@ -236,7 +236,7 @@ export function GridColumnHeaders<
                 borderColor: "divider",
               }}
             >
-              <Typography variant="caption" fontWeight={700} noWrap>
+              <Typography variant="caption" noWrap sx={{ fontWeight: 700 }}>
                 {grp.headerName}
               </Typography>
             </Box>
@@ -271,7 +271,8 @@ export function GridColumnHeaders<
               position: "sticky",
               left: 0,
               zIndex: 5,
-              bgcolor: "background.paper",
+              backgroundColor: theme.palette.background.paper,
+              backgroundImage: "none",
               borderRight: showColumnVerticalBorder ? 1 : 0,
               borderColor: "divider",
             }}
@@ -285,7 +286,7 @@ export function GridColumnHeaders<
               checked={allRowsSelected}
               indeterminate={someRowsSelected && !allRowsSelected}
               onChange={(e) => onToggleSelectAll(e.target.checked)}
-              inputProps={{ "aria-label": "Select all rows" }}
+              slotProps={{ input: { "aria-label": "Select all rows" } }}
             />
           </Box>
         )}
@@ -300,7 +301,8 @@ export function GridColumnHeaders<
               position: "sticky",
               left: showSyntheticCheckbox ? CHECKBOX_COL_WIDTH : 0,
               zIndex: 5,
-              bgcolor: "background.paper",
+              backgroundColor: theme.palette.background.paper,
+              backgroundImage: "none",
               borderRight: showColumnVerticalBorder ? 1 : 0,
               borderColor: "divider",
             }}
@@ -329,7 +331,8 @@ export function GridColumnHeaders<
                   ? { left: stickyOffset }
                   : { right: stickyOffset }),
                 zIndex: 5,
-                bgcolor: "background.paper",
+                backgroundColor: theme.palette.background.paper,
+                backgroundImage: "none",
                 boxShadow:
                   pinnedSide === "left"
                     ? `2px 0 4px -2px ${pinShadow}`
@@ -429,17 +432,17 @@ export function GridColumnHeaders<
                   indeterminate={someRowsSelected && !allRowsSelected}
                   onChange={(e) => onToggleSelectAll(e.target.checked)}
                   onClick={(e) => e.stopPropagation()}
-                  inputProps={{ "aria-label": "Select all rows" }}
+                  slotProps={{ input: { "aria-label": "Select all rows" } }}
                 />
               ) : (
                 <>
                   <Stack
                     direction="row"
-                    alignItems="center"
                     spacing={0.5}
                     sx={{
                       minWidth: 0,
                       flex: 1,
+                      alignItems: "center",
                       justifyContent:
                         align === "right"
                           ? "flex-end"
@@ -452,8 +455,8 @@ export function GridColumnHeaders<
                       col.renderHeader({ field: col.field, colDef: col })
                     ) : (
                       <Typography
+                        component="span"
                         variant="subtitle2"
-                        fontWeight={600}
                         noWrap
                         className={joinGridClasses(
                           omniGridClasses.columnHeaderTitle,
@@ -461,6 +464,7 @@ export function GridColumnHeaders<
                           classes?.columnHeaderTitle
                         )}
                         title={col.description ?? col.headerName ?? col.field}
+                        sx={{ fontWeight: 600 }}
                       >
                         {col.headerName ?? col.field}
                       </Typography>

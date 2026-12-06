@@ -438,7 +438,6 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
         (hasDetailPanel ? 1 : 0)
       }
       aria-multiselectable={!disableMultipleRowSelection}
-      tabIndex={0}
       onKeyDown={handleKeyDown}
       className={joinGridClasses(
         omniGridClasses.root,
@@ -451,9 +450,9 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
         display: "flex",
         flexDirection: "column",
         width: "100%",
-        height: autoHeight ? "auto" : 460,
+        height: autoHeight ? "auto" : "100%",
+        minHeight: autoHeight ? undefined : 200,
         overflow: "hidden",
-        outline: "none",
         ...sx,
       }}
     >

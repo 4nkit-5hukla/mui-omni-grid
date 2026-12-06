@@ -38,5 +38,16 @@ jobs:
       - name: Build library
         run: npm run build
 
+      - name: Verify Node ESM import with MUI 9 & React 19
+        run: |
+          PKG=$(npm pack --silent)
+          mkdir -p /tmp/esm-smoke
+          cp "$PKG" /tmp/esm-smoke/
+          rm -f "$PKG"
+          cd /tmp/esm-smoke
+          npm init -y >/dev/null 2>&1
+          npm install "./$PKG" @mui/material@9 @mui/icons-material@9 @emotion/react @emotion/styled react@19 react-dom@19 --no-audit --no-fund >/dev/null 2>&1
+          node --input-type=module -e "import * as m from 'mui-omni-grid'; if (!m.OmniGrid || !m.GridCell) throw new Error('Missing exports'); console.log('ESM MUI9 check OK:', Object.keys(m).length);"
+
       - name: Build Storybook
         run: npm run build-storybook

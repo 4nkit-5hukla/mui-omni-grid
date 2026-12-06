@@ -73,10 +73,10 @@ export function GridFooter<
           )}
           direction="row"
           spacing={2}
-          flexWrap="wrap"
           sx={{
             px: 2,
             py: 0.75,
+            flexWrap: "wrap",
             borderBottom: 1,
             borderColor: "divider",
             bgcolor: "action.hover",
@@ -105,10 +105,13 @@ export function GridFooter<
 
       <Stack
         direction="row"
-        flexWrap="wrap"
-        alignItems="center"
-        justifyContent="space-between"
-        sx={{ px: { xs: 1, sm: 2 }, minHeight: 52 }}
+        sx={{
+          px: { xs: 1, sm: 2 },
+          minHeight: 52,
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
       >
         <Box
           className={joinGridClasses(

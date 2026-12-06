@@ -66,7 +66,7 @@ export function GridColumnsPanel<
 
   return (
     <Box sx={{ p: 2, width: 280 }}>
-      <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>
+      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
         Columns
       </Typography>
       <TextField
@@ -87,8 +87,7 @@ export function GridColumnsPanel<
             <Stack
               key={col.field}
               direction="row"
-              alignItems="center"
-              justifyContent="space-between"
+              sx={{ alignItems: "center", justifyContent: "space-between" }}
             >
               <FormControlLabel
                 control={
@@ -140,7 +139,10 @@ export function GridColumnsPanel<
           );
         })}
       </Stack>
-      <Stack direction="row" justifyContent="space-between" sx={{ mt: 1.5 }}>
+      <Stack
+        direction="row"
+        sx={{ mt: 1.5, justifyContent: "space-between" }}
+      >
         <Button size="small" onClick={() => setAll(false)}>
           Hide all
         </Button>

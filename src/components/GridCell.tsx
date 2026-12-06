@@ -91,6 +91,10 @@ export function GridCell<R extends GridValidRowModel = GridValidRowModel>({
           borderColor: "divider",
           boxSizing: "border-box",
           outlineOffset: "-2px",
+          "&:focus-visible": {
+            outline: "2px solid currentColor",
+            outlineOffset: "-2px",
+          },
         },
         ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
       ]}

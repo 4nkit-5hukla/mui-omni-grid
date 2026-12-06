@@ -264,28 +264,40 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
   const leadingColOffset = (showSyntheticCheckbox ? 1 : 0) + (hasDetailPanel ? 1 : 0);
   const CellComponent = (CellSlot ?? GridCell) as React.ComponentType<GridCellProps<R>>;
 
+  const paperBg = theme.palette.background.paper;
+  const hoverTint = theme.palette.action.hover;
+  const selectedTint = theme.palette.action.selected;
+  const normalTintImage = isSelected
+    ? `linear-gradient(${selectedTint}, ${selectedTint})`
+    : isGroup || isPinned
+      ? `linear-gradient(${hoverTint}, ${hoverTint})`
+      : "none";
+  const hoverTintImage = `linear-gradient(${
+    isSelected ? selectedTint : hoverTint
+  }, ${isSelected ? selectedTint : hoverTint})`;
+
   return (
-    <Box
-      className={joinGridClasses(
-        omniGridClasses.row,
-        "MuiDataGrid-row",
-        classes?.row,
-        isSelected && omniGridClasses.rowSelected,
-        isSelected && classes?.rowSelected,
-        isGroup && omniGridClasses.rowGroup,
-        isGroup && classes?.rowGroup,
-        node.type === "pinnedTop" && omniGridClasses.rowPinnedTop,
-        node.type === "pinnedTop" && classes?.rowPinnedTop,
-        node.type === "pinnedBottom" && omniGridClasses.rowPinnedBottom,
-        node.type === "pinnedBottom" && classes?.rowPinnedBottom,
-        extraRowClass
-      )}
-    >
+    <>
       <Stack
         direction="row"
         role="row"
         aria-rowindex={rowIndex}
-        aria-selected={isSelected}
+        aria-selected={Boolean(isSelected)}
+        data-id={String(node.id)}
+        className={joinGridClasses(
+          omniGridClasses.row,
+          "MuiDataGrid-row",
+          classes?.row,
+          isSelected && omniGridClasses.rowSelected,
+          isSelected && classes?.rowSelected,
+          isGroup && omniGridClasses.rowGroup,
+          isGroup && classes?.rowGroup,
+          node.type === "pinnedTop" && omniGridClasses.rowPinnedTop,
+          node.type === "pinnedTop" && classes?.rowPinnedTop,
+          node.type === "pinnedBottom" && omniGridClasses.rowPinnedBottom,
+          node.type === "pinnedBottom" && classes?.rowPinnedBottom,
+          extraRowClass
+        )}
         onClick={(e) => {
           if (!isGroup && onRowClick) onRowClick(rowParams, e);
         }}
@@ -298,14 +310,16 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           alignItems: "stretch",
           borderBottom: 1,
           borderColor: "divider",
-          bgcolor: isSelected
-            ? "action.selected"
-            : isGroup || isPinned
-              ? "action.hover"
-              : "background.paper",
+          backgroundColor: paperBg,
+          backgroundImage: normalTintImage,
           fontWeight: isGroup || isPinned ? 600 : 400,
           "&:hover": {
-            bgcolor: isSelected ? "action.selected" : "action.hover",
+            backgroundColor: paperBg,
+            backgroundImage: hoverTintImage,
+            "& .omni-sticky-cell": {
+              backgroundColor: paperBg,
+              backgroundImage: hoverTintImage,
+            },
           },
         }}
       >
@@ -313,8 +327,9 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           <Box
             role="gridcell"
             aria-colindex={1}
-            aria-selected={isSelected}
+            aria-selected={Boolean(isSelected)}
             className={joinGridClasses(
+              "omni-sticky-cell",
               omniGridClasses.cellCheckbox,
               "MuiDataGrid-cellCheckbox",
               classes?.cellCheckbox
@@ -328,7 +343,8 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               position: "sticky",
               left: 0,
               zIndex: 2,
-              bgcolor: "inherit",
+              backgroundColor: paperBg,
+              backgroundImage: normalTintImage,
               borderRight: showCellVerticalBorder ? 1 : 0,
               borderColor: "divider",
             }}
@@ -343,7 +359,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                 )}
                 checked={isSelected}
                 onChange={(e) => onToggleSelectRow(node.id, e.target.checked)}
-                inputProps={{ "aria-label": `Select row ${node.id}` }}
+                slotProps={{ input: { "aria-label": `Select row ${node.id}` } }}
               />
             )}
           </Box>
@@ -353,6 +369,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           <Box
             role="gridcell"
             aria-colindex={showSyntheticCheckbox ? 2 : 1}
+            className="omni-sticky-cell"
             sx={{
               width: DETAIL_TOGGLE_COL_WIDTH,
               flexShrink: 0,
@@ -362,7 +379,8 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               position: "sticky",
               left: showSyntheticCheckbox ? CHECKBOX_COL_WIDTH : 0,
               zIndex: 2,
-              bgcolor: "inherit",
+              backgroundColor: paperBg,
+              backgroundImage: normalTintImage,
               borderRight: showCellVerticalBorder ? 1 : 0,
               borderColor: "divider",
             }}
@@ -407,6 +425,9 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           const isNumeric = col.type === "number";
           const align = col.align ?? (isNumeric ? "right" : isCheckCol ? "center" : "left");
 
+          const isDefaultTabTarget =
+            !focusedCell && rowIndex === 2 && layoutIdx === 0;
+
           const cellParams: GridCellParams<R> = {
             id: node.id,
             field: col.field,
@@ -418,7 +439,8 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
             hasFocus:
               focusedCell?.id === node.id && focusedCell?.field === col.field,
             tabIndex:
-              focusedCell?.id === node.id && focusedCell?.field === col.field
+              (focusedCell?.id === node.id && focusedCell?.field === col.field) ||
+              isDefaultTabTarget
                 ? 0
                 : -1,
           };
@@ -446,9 +468,8 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                     ? { left: stickyOffset }
                     : { right: stickyOffset }),
                   zIndex: 2,
-                  bgcolor: isSelected
-                    ? theme.palette.action.selected
-                    : theme.palette.background.paper,
+                  backgroundColor: paperBg,
+                  backgroundImage: normalTintImage,
                   boxShadow:
                     pinnedSide === "left"
                       ? `2px 0 4px -2px ${pinShadow}`
@@ -487,7 +508,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                 checked={isSelected}
                 onChange={(e) => onToggleSelectRow(node.id, e.target.checked)}
                 onClick={(e) => e.stopPropagation()}
-                inputProps={{ "aria-label": `Select row ${node.id}` }}
+                slotProps={{ input: { "aria-label": `Select row ${node.id}` } }}
               />
             ) : null
           ) : isEditing ? (
@@ -495,9 +516,13 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           ) : isTreeGroupCol ? (
             <Stack
               direction="row"
-              alignItems="center"
               spacing={0.5}
-              sx={{ pl: node.depth * 2.5, minWidth: 0, width: "100%" }}
+              sx={{
+                pl: node.depth * 2.5,
+                minWidth: 0,
+                width: "100%",
+                alignItems: "center",
+              }}
             >
               {isGroup ? (
                 <IconButton
@@ -520,7 +545,11 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               ) : (
                 <Box sx={{ width: 22, flexShrink: 0 }} />
               )}
-              <Typography variant="body2" fontWeight={isGroup ? 600 : 400} noWrap>
+              <Typography
+                variant="body2"
+                noWrap
+                sx={{ fontWeight: isGroup ? 600 : 400 }}
+              >
                 {node.groupingKey}
                 {isGroup && node.descendantCount !== undefined
                   ? ` (${node.descendantCount})`
@@ -529,7 +558,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
             </Stack>
           ) : isGroup ? (
             aggVal !== undefined && aggVal !== null ? (
-              <Typography variant="body2" fontWeight={600} noWrap>
+              <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
                 {aggFn?.valueFormatter
                   ? aggFn.valueFormatter(aggVal)
                   : String(aggVal)}
@@ -575,6 +604,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               isSelected={cellSelection ? isCellSelected : isSelected}
               showRightBorder={showCellVerticalBorder}
               className={joinGridClasses(
+                pinnedSide !== null && "omni-sticky-cell",
                 classes?.cell,
                 isCheckCol && classes?.cellCheckbox,
                 isFocused && classes?.cellFocused,
@@ -593,9 +623,14 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                 outline: isFocused
                   ? `2px solid ${theme.palette.primary.main}`
                   : undefined,
-                bgcolor: isCellSelected ? "primary.main" : undefined,
-                color: isCellSelected ? "primary.contrastText" : undefined,
                 ...stickySx,
+                ...(isCellSelected
+                  ? {
+                      backgroundColor: theme.palette.primary.main,
+                      backgroundImage: "none",
+                      color: theme.palette.primary.contrastText,
+                    }
+                  : {}),
               }}
               onMouseDown={(e) => onCellMouseDown(node.id, col.field, e)}
               onMouseEnter={() => onCellMouseEnter(node.id, col.field)}
@@ -637,6 +672,6 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           </Box>
         </Collapse>
       )}
-    </Box>
+    </>
   );
 }

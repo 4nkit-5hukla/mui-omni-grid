@@ -10,7 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
-import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import {
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GRID_CHECKBOX_SELECTION_FIELD,
@@ -468,7 +468,7 @@ export const CustomCellsAndActions: Story = {
             sx={{ minWidth: 0, p: 0.5 }}
             onClick={() => setRows((prev) => prev.filter((r) => r.id !== id))}
           >
-            <DeleteOutlineIcon fontSize="small" />
+            <DeleteOutlinedIcon fontSize="small" />
           </Button>,
         ],
       },

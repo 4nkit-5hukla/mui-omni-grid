@@ -370,4 +370,61 @@ describe("OmniGrid Component", () => {
     scroller.dispatchEvent(evLeftBoundary);
     expect(evLeftBoundary.defaultPrevented).toBe(false);
   });
+
+  it("fills parent height by default, keeps root out of tab order, sets row aria-selected, uses opaque pinned backgrounds, and emits no MUI 9 prop warnings", () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const cols: GridColDef<RowData>[] = [
+      { ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 52 },
+      { field: "name", headerName: "Name", width: 150 },
+      { field: "role", headerName: "Role", width: 150 },
+    ];
+
+    const darkTheme = createTheme({ palette: { mode: "dark" } });
+    const { container } = render(
+      <ThemeProvider theme={darkTheme}>
+        <OmniGrid
+          rows={ROWS}
+          columns={cols}
+          checkboxSelection
+          showToolbar
+          pagination
+          pinnedColumns={{ left: [GRID_CHECKBOX_SELECTION_FIELD, "name"] }}
+          rowSelectionModel={{ type: "include", ids: new Set([1]) }}
+          disableVirtualization
+        />
+      </ThemeProvider>
+    );
+
+    const grid = screen.getByRole("grid");
+    // Root is not a tab stop; initial body cell has tabIndex 0
+    expect(grid.getAttribute("tabindex")).toBeNull();
+    expect(getComputedStyle(grid).height).toBe("100%");
+
+    // Both header and body checkbox labels exist and map to <input type="checkbox">
+    expect(screen.getByLabelText("Select all rows")).toHaveAttribute("type", "checkbox");
+    expect(screen.getByLabelText("Select row 1")).toHaveAttribute("type", "checkbox");
+
+    // role="row" is the .MuiDataGrid-row element and carries accurate aria-selected
+    const selectedRow = container.querySelector('.MuiDataGrid-row[role="row"][data-id="1"]') as HTMLElement;
+    const unselectedRow = container.querySelector('.MuiDataGrid-row[role="row"][data-id="2"]') as HTMLElement;
+    expect(selectedRow).toHaveAttribute("aria-selected", "true");
+    expect(unselectedRow).toHaveAttribute("aria-selected", "false");
+
+    // Pinned selected cell & pinned header cell use non-inherit opaque backgrounds
+    const pinnedSelectedCell = selectedRow.querySelector('.OM-NI-cellPinnedLeft[data-field="name"]') as HTMLElement;
+    const pinnedHeader = container.querySelector('.OM-NI-columnHeaderPinnedLeft[aria-colindex="2"]') as HTMLElement;
+    expect(getComputedStyle(pinnedSelectedCell).backgroundImage).toContain("linear-gradient");
+    expect(getComputedStyle(pinnedSelectedCell).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(getComputedStyle(pinnedHeader).backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+
+    // Column header titles must NOT render <h6> / heading elements
+    expect(container.querySelectorAll("h1, h2, h3, h4, h5, h6, [role='heading']")).toHaveLength(0);
+
+    // Ensure no React DOM prop warnings fired
+    const domPropWarnings = errorSpy.mock.calls.filter((args) =>
+      String(args[0]).includes("does not recognize the")
+    );
+    expect(domPropWarnings).toHaveLength(0);
+    errorSpy.mockRestore();
+  });
 });

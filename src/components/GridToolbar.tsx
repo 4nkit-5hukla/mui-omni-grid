@@ -101,7 +101,11 @@ export function GridToolbar<
         bgcolor: "background.paper",
       }}
     >
-      <Stack direction="row" spacing={0.5} flexWrap="wrap" alignItems="center">
+      <Stack
+        direction="row"
+        spacing={0.5}
+        sx={{ flexWrap: "wrap", alignItems: "center" }}
+      >
         {!disableColumnSelector && (
           <Button
             size="small"
