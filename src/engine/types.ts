@@ -1,5 +1,6 @@
 import type React from "react";
 import type { SxProps, Theme } from "@mui/material";
+import type { OmniGridClasses } from "./classes";
 
 export type GridRowId = string | number;
 export type GridValidRowModel = Record<string, any>;
@@ -374,6 +375,7 @@ export interface OmniGridProps<
   showColumnVerticalBorder?: boolean;
   sx?: SxProps<Theme>;
   className?: string;
+  classes?: Partial<OmniGridClasses>;
   style?: React.CSSProperties;
 
   // Initial State
@@ -488,4 +490,17 @@ export interface OmniGridProps<
   onCellDoubleClick?: (params: GridCellParams<R>, event: React.MouseEvent) => void;
   getRowClassName?: (params: GridRowParams<R>) => string;
   getCellClassName?: (params: GridCellParams<R>) => string;
+}
+
+declare module "@mui/material/styles" {
+  interface Components<Theme = unknown> {
+    MuiOmniGrid?: {
+      defaultProps?: Partial<OmniGridProps>;
+      styleOverrides?: Record<string, any>;
+    };
+    MuiDataGrid?: {
+      defaultProps?: Partial<OmniGridProps>;
+      styleOverrides?: Record<string, any>;
+    };
+  }
 }

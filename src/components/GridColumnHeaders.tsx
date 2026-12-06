@@ -9,10 +9,12 @@ import {
   Stack,
   TextField,
   Typography,
+  useTheme,
 } from "@mui/material";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
+import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
 import { getFilterOperatorsForColumn } from "../engine/operators";
 import type {
   GridAggregationModel,
@@ -62,6 +64,7 @@ export interface GridColumnHeadersProps<
   aggregationModel: GridAggregationModel;
   onAggregationModelChange: (model: GridAggregationModel) => void;
   showColumnVerticalBorder?: boolean;
+  classes?: Partial<OmniGridClasses>;
 }
 
 export function GridColumnHeaders<
@@ -95,7 +98,9 @@ export function GridColumnHeaders<
   aggregationModel,
   onAggregationModelChange,
   showColumnVerticalBorder = false,
+  classes,
 }: GridColumnHeadersProps<R>) {
+  const theme = useTheme();
   const [menuAnchor, setMenuAnchor] = useState<{
     el: HTMLElement;
     col: GridColDef<R>;
@@ -171,6 +176,10 @@ export function GridColumnHeaders<
   return (
     <Box
       role="rowgroup"
+      className={joinGridClasses(
+        omniGridClasses.columnHeaders,
+        classes?.columnHeaders
+      )}
       sx={{
         position: "sticky",
         top: 0,
@@ -200,6 +209,10 @@ export function GridColumnHeaders<
           {groupRow.map((grp) => (
             <Box
               key={grp.key}
+              className={joinGridClasses(
+                omniGridClasses.columnGroupHeader,
+                classes?.columnGroupHeader
+              )}
               sx={{
                 width: grp.width,
                 flexShrink: 0,
@@ -281,6 +294,10 @@ export function GridColumnHeaders<
           const align = col.headerAlign ?? col.align ?? (isNumeric ? "right" : "left");
 
           const isPinned = pinnedSide !== null;
+          const pinShadow =
+            theme.palette.mode === "dark"
+              ? "rgba(0,0,0,0.55)"
+              : "rgba(0,0,0,0.15)";
           const stickySx = isPinned
             ? {
                 position: "sticky" as const,
@@ -291,8 +308,8 @@ export function GridColumnHeaders<
                 bgcolor: "background.paper",
                 boxShadow:
                   pinnedSide === "left"
-                    ? "2px 0 4px -2px rgba(0,0,0,0.15)"
-                    : "-2px 0 4px -2px rgba(0,0,0,0.15)",
+                    ? `2px 0 4px -2px ${pinShadow}`
+                    : `-2px 0 4px -2px ${pinShadow}`,
               }
             : {};
 
@@ -301,10 +318,29 @@ export function GridColumnHeaders<
             col.disableReorder !== true &&
             !col.field.startsWith("__");
 
+          const isSortable = !disableColumnSorting && col.sortable !== false;
+          const extraHeaderClass =
+            typeof col.headerClassName === "function"
+              ? col.headerClassName({ field: col.field, colDef: col })
+              : col.headerClassName;
+
           return (
             <Box
               key={col.field}
               role="columnheader"
+              className={joinGridClasses(
+                omniGridClasses.columnHeader,
+                classes?.columnHeader,
+                isSortable && omniGridClasses.columnHeaderSortable,
+                isSortable && classes?.columnHeaderSortable,
+                sortItem?.sort && omniGridClasses.columnHeaderSorted,
+                sortItem?.sort && classes?.columnHeaderSorted,
+                pinnedSide === "left" && omniGridClasses.columnHeaderPinnedLeft,
+                pinnedSide === "left" && classes?.columnHeaderPinnedLeft,
+                pinnedSide === "right" && omniGridClasses.columnHeaderPinnedRight,
+                pinnedSide === "right" && classes?.columnHeaderPinnedRight,
+                extraHeaderClass
+              )}
               aria-sort={
                 sortItem?.sort === "asc"
                   ? "ascending"
@@ -372,6 +408,10 @@ export function GridColumnHeaders<
                     variant="subtitle2"
                     fontWeight={600}
                     noWrap
+                    className={joinGridClasses(
+                      omniGridClasses.columnHeaderTitle,
+                      classes?.columnHeaderTitle
+                    )}
                     title={col.description ?? col.headerName ?? col.field}
                   >
                     {col.headerName ?? col.field}
@@ -415,6 +455,10 @@ export function GridColumnHeaders<
 
               {!disableColumnResize && col.resizable !== false && (
                 <Box
+                  className={joinGridClasses(
+                    omniGridClasses.columnSeparator,
+                    classes?.columnSeparator
+                  )}
                   onMouseDown={(e) =>
                     handleResizeMouseDown(e, col.field, width)
                   }
@@ -442,6 +486,10 @@ export function GridColumnHeaders<
       {headerFilters && (
         <Stack
           direction="row"
+          className={joinGridClasses(
+            omniGridClasses.headerFilterRow,
+            classes?.headerFilterRow
+          )}
           sx={{
             height: 44,
             alignItems: "center",

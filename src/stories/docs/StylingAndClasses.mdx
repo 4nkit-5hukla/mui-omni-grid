@@ -1,0 +1,157 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import * as OmniGridStories from "../OmniGrid.stories";
+
+<Meta title="Documentation/Styling & Classes" />
+
+# Styling, Utility Classes (`OM-NI`) & Theme Support
+
+`mui-omni-grid` uses the **`OM-NI`** prefix for all internal component slot classes and supports both the `classes` prop (`Partial<OmniGridClasses>`) and MUI theme overrides (`MuiOmniGrid`). Every component automatically adapts to both **Light** and **Dark** MUI themes via the top toolbar **Theme Mode** switcher.
+
+## Customizing via `classes` Prop & `omniGridClasses`
+
+Pass a `classes` object to append your own custom class names to any grid slot, or target default `OM-NI-*` utility classes using `omniGridClasses` (also aliased as `gridClasses`).
+
+<Canvas of={OmniGridStories.ClassesAndThemeCustomization} />
+
+```tsx
+import { Box } from "@mui/material";
+import { OmniGrid, omniGridClasses, getOmniGridUtilityClass } from "mui-omni-grid";
+
+<Box
+  sx={{
+    "& .brand-grid": { borderWidth: 2 },
+    [`& .${omniGridClasses.columnHeaders}`]: { fontWeight: 700 },
+    [`& .${omniGridClasses.rowSelected}`]: { outline: "1px solid" },
+  }}
+>
+  <OmniGrid
+    rows={rows}
+    columns={columns}
+    classes={{
+      root: "brand-grid",
+      row: "brand-row",
+      cell: "brand-cell",
+      toolbarContainer: "brand-toolbar",
+    }}
+  />
+</Box>;
+```
+
+## Theme Default Props & Light/Dark Palette
+
+Configure `MuiOmniGrid` (or `MuiDataGrid`) inside `createTheme({ components })`:
+
+```tsx
+const theme = createTheme({
+  palette: { mode: "dark" },
+  components: {
+    MuiOmniGrid: {
+      defaultProps: {
+        density: "compact",
+        showToolbar: true,
+      },
+    },
+  },
+});
+```
+
+## Utility Class Reference (`OM-NI-*`)
+
+Use `getOmniGridUtilityClass(slot)` or `omniGridClasses.<slot>` to reference class names safely:
+
+<table>
+  <thead>
+    <tr>
+      <th>Slot Key</th>
+      <th>Generated Class Name</th>
+      <th>Applied Element</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>root</code></td>
+      <td><code>OM-NI-root</code></td>
+      <td>Outer grid container</td>
+    </tr>
+    <tr>
+      <td><code>main</code></td>
+      <td><code>OM-NI-main</code></td>
+      <td>Inner scroll &amp; content viewport</td>
+    </tr>
+    <tr>
+      <td><code>toolbarContainer</code></td>
+      <td><code>OM-NI-toolbarContainer</code></td>
+      <td>Top toolbar wrapper (search, filters, density, export)</td>
+    </tr>
+    <tr>
+      <td><code>columnHeaders</code></td>
+      <td><code>OM-NI-columnHeaders</code></td>
+      <td>Sticky header bar</td>
+    </tr>
+    <tr>
+      <td><code>columnGroupHeader</code></td>
+      <td><code>OM-NI-columnGroupHeader</code></td>
+      <td>Grouped column header row</td>
+    </tr>
+    <tr>
+      <td><code>columnHeader</code></td>
+      <td><code>OM-NI-columnHeader</code></td>
+      <td>Individual column header cell</td>
+    </tr>
+    <tr>
+      <td><code>columnHeaderSortable</code> / <code>columnHeaderSorted</code></td>
+      <td><code>OM-NI-columnHeaderSortable</code> / <code>OM-NI-columnHeaderSorted</code></td>
+      <td>Sortable &amp; actively sorted header state</td>
+    </tr>
+    <tr>
+      <td><code>columnHeaderPinnedLeft</code> / <code>columnHeaderPinnedRight</code></td>
+      <td><code>OM-NI-columnHeaderPinnedLeft</code> / <code>OM-NI-columnHeaderPinnedRight</code></td>
+      <td>Sticky pinned column headers</td>
+    </tr>
+    <tr>
+      <td><code>headerFilterRow</code></td>
+      <td><code>OM-NI-headerFilterRow</code></td>
+      <td>Inline header filter row</td>
+    </tr>
+    <tr>
+      <td><code>virtualScroller</code> / <code>virtualScrollerContent</code></td>
+      <td><code>OM-NI-virtualScroller</code> / <code>OM-NI-virtualScrollerContent</code></td>
+      <td>Virtualized rows scroll area &amp; inner spacer</td>
+    </tr>
+    <tr>
+      <td><code>row</code> / <code>rowSelected</code> / <code>rowGroup</code></td>
+      <td><code>OM-NI-row</code> / <code>OM-NI-rowSelected</code> / <code>OM-NI-rowGroup</code></td>
+      <td>Grid data rows, selected state, and group rows</td>
+    </tr>
+    <tr>
+      <td><code>rowPinnedTop</code> / <code>rowPinnedBottom</code></td>
+      <td><code>OM-NI-rowPinnedTop</code> / <code>OM-NI-rowPinnedBottom</code></td>
+      <td>Pinned top &amp; bottom rows</td>
+    </tr>
+    <tr>
+      <td><code>cell</code> / <code>cellFocused</code> / <code>cellSelected</code> / <code>cellEditing</code></td>
+      <td><code>OM-NI-cell</code> / <code>OM-NI-cellFocused</code> / <code>OM-NI-cellSelected</code> / <code>OM-NI-cellEditing</code></td>
+      <td>Grid data cells and active interaction states</td>
+    </tr>
+    <tr>
+      <td><code>cellPinnedLeft</code> / <code>cellPinnedRight</code></td>
+      <td><code>OM-NI-cellPinnedLeft</code> / <code>OM-NI-cellPinnedRight</code></td>
+      <td>Sticky pinned data cells</td>
+    </tr>
+    <tr>
+      <td><code>detailPanel</code></td>
+      <td><code>OM-NI-detailPanel</code></td>
+      <td>Expanded Master-Detail drawer row</td>
+    </tr>
+    <tr>
+      <td><code>overlay</code></td>
+      <td><code>OM-NI-overlay</code></td>
+      <td>Loading &amp; empty-state overlays</td>
+    </tr>
+    <tr>
+      <td><code>footerContainer</code> / <code>aggregationSummary</code> / <code>selectedRowCount</code></td>
+      <td><code>OM-NI-footerContainer</code> / <code>OM-NI-aggregationSummary</code> / <code>OM-NI-selectedRowCount</code></td>
+      <td>Footer wrapper, aggregation summary badges, and selection counter</td>
+    </tr>
+  </tbody>
+</table>

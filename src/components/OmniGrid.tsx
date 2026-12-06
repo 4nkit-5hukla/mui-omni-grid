@@ -7,6 +7,8 @@ import {
   Paper,
   Typography,
 } from "@mui/material";
+import { useThemeProps } from "@mui/material/styles";
+import { joinGridClasses, omniGridClasses } from "../engine/classes";
 import { useGridEngine } from "../engine/useGridEngine";
 import { computeVirtualWindow } from "../engine/virtualizer";
 import type {
@@ -29,8 +31,9 @@ import {
 } from "./layoutHelpers";
 
 export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
-  props: OmniGridProps<R>
+  inProps: OmniGridProps<R>
 ) {
+  const props = useThemeProps({ props: inProps, name: "MuiOmniGrid" });
   const {
     autoHeight = false,
     rowHeight: propRowHeight,
@@ -39,6 +42,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     showColumnVerticalBorder = false,
     sx,
     className,
+    classes,
     style,
     pagination = false,
     pageSizeOptions = [10, 25, 50, 100],
@@ -372,7 +376,11 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
       aria-colcount={visibleColumns.length}
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      className={className}
+      className={joinGridClasses(
+        omniGridClasses.root,
+        classes?.root,
+        className
+      )}
       style={style}
       sx={{
         display: "flex",
@@ -405,6 +413,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             disableColumnSelector={disableColumnSelector}
             disableColumnFilter={disableColumnFilter}
             disableColumnPinning={disableColumnPinning}
+            classes={classes}
             {...slotProps?.toolbar}
           />
         ))}
@@ -413,6 +422,12 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
       <Box
         ref={scrollContainerRef}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+        className={joinGridClasses(
+          omniGridClasses.main,
+          omniGridClasses.virtualScroller,
+          classes?.main,
+          classes?.virtualScroller
+        )}
         sx={{
           flex: 1,
           minHeight: autoHeight ? 140 : 0,
@@ -455,6 +470,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           aggregationModel={aggregationModel}
           onAggregationModelChange={setAggregationModel}
           showColumnVerticalBorder={showColumnVerticalBorder}
+          classes={classes}
         />
 
         {/* Pinned Top Rows */}
@@ -487,12 +503,17 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             onCellMouseDown={handleCellMouseDown}
             onCellMouseEnter={handleCellMouseEnter}
             showCellVerticalBorder={showCellVerticalBorder}
+            classes={classes}
           />
         ))}
 
         {/* Virtualized Main Rows */}
         {loading ? (
           <Box
+            className={joinGridClasses(
+              omniGridClasses.overlay,
+              classes?.overlay
+            )}
             sx={{
               display: "flex",
               alignItems: "center",
@@ -508,6 +529,10 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           </Box>
         ) : showEmpty ? (
           <Box
+            className={joinGridClasses(
+              omniGridClasses.overlay,
+              classes?.overlay
+            )}
             sx={{
               display: "flex",
               alignItems: "center",
@@ -532,7 +557,13 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             )}
           </Box>
         ) : (
-          <Box role="rowgroup">
+          <Box
+            role="rowgroup"
+            className={joinGridClasses(
+              omniGridClasses.virtualScrollerContent,
+              classes?.virtualScrollerContent
+            )}
+          >
             {virtualWindow.offsetBefore > 0 && (
               <Box sx={{ height: virtualWindow.offsetBefore }} />
             )}
@@ -587,6 +618,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
                   aggregationFunctions={aggregationFunctions}
                   getRowClassName={getRowClassName}
                   getCellClassName={getCellClassName}
+                  classes={classes}
                   onContextMenuCell={(e, id, field) => {
                     e.preventDefault();
                     setContextMenu({
@@ -635,6 +667,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             onCellMouseDown={handleCellMouseDown}
             onCellMouseEnter={handleCellMouseEnter}
             showCellVerticalBorder={showCellVerticalBorder}
+            classes={classes}
           />
         ))}
       </Box>
@@ -659,6 +692,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             columns={allColumns}
             PaginationSlot={slots?.pagination}
             paginationSlotProps={slotProps?.pagination}
+            classes={classes}
             {...slotProps?.footer}
           />
         ))}

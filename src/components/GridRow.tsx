@@ -15,6 +15,11 @@ import KeyboardArrowRightIcon from "@mui/icons-material/KeyboardArrowRight";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
+import {
+  joinGridClasses,
+  omniGridClasses,
+  type OmniGridClasses,
+} from "../engine/classes";
 import { BUILTIN_AGGREGATION_FUNCTIONS } from "../engine/operators";
 import { formatCellValue, getCellValue } from "../engine/pipeline";
 import type {
@@ -92,6 +97,7 @@ export interface GridRowProps<
     id: GridRowId,
     field: string
   ) => void;
+  classes?: Partial<OmniGridClasses>;
 }
 
 export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
@@ -129,6 +135,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
   getRowClassName,
   getCellClassName,
   onContextMenuCell,
+  classes,
 }: GridRowProps<R>) {
   const theme = useTheme();
   const isGroup = node.type === "group";
@@ -243,7 +250,21 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
   };
 
   return (
-    <Box className={extraRowClass}>
+    <Box
+      className={joinGridClasses(
+        omniGridClasses.row,
+        classes?.row,
+        isSelected && omniGridClasses.rowSelected,
+        isSelected && classes?.rowSelected,
+        isGroup && omniGridClasses.rowGroup,
+        isGroup && classes?.rowGroup,
+        node.type === "pinnedTop" && omniGridClasses.rowPinnedTop,
+        node.type === "pinnedTop" && classes?.rowPinnedTop,
+        node.type === "pinnedBottom" && omniGridClasses.rowPinnedBottom,
+        node.type === "pinnedBottom" && classes?.rowPinnedBottom,
+        extraRowClass
+      )}
+    >
       <Stack
         direction="row"
         role="row"
@@ -292,6 +313,10 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
             {!isGroup && (
               <Checkbox
                 size="small"
+                className={joinGridClasses(
+                  omniGridClasses.checkboxInput,
+                  classes?.checkboxInput
+                )}
                 checked={isSelected}
                 onChange={(e) => onToggleSelectRow(node.id, e.target.checked)}
                 inputProps={{ "aria-label": `Select row ${node.id}` }}
@@ -376,6 +401,10 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           );
           const isFocused = cellParams.hasFocus;
 
+          const pinShadow =
+            theme.palette.mode === "dark"
+              ? "rgba(0,0,0,0.55)"
+              : "rgba(0,0,0,0.12)";
           const stickySx =
             pinnedSide !== null
               ? {
@@ -389,14 +418,18 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                     : theme.palette.background.paper,
                   boxShadow:
                     pinnedSide === "left"
-                      ? "2px 0 4px -2px rgba(0,0,0,0.12)"
-                      : "-2px 0 4px -2px rgba(0,0,0,0.12)",
+                      ? `2px 0 4px -2px ${pinShadow}`
+                      : `-2px 0 4px -2px ${pinShadow}`,
                 }
               : {};
 
           const extraCellClass = getCellClassName
             ? getCellClassName(cellParams)
             : "";
+          const colCellClass =
+            typeof col.cellClassName === "function"
+              ? col.cellClassName(cellParams)
+              : col.cellClassName;
 
           // Aggregation value for group rows
           const aggVal = isGroup
@@ -414,7 +447,22 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
             <Box
               key={col.field}
               role="gridcell"
-              className={extraCellClass}
+              className={joinGridClasses(
+                omniGridClasses.cell,
+                classes?.cell,
+                isFocused && omniGridClasses.cellFocused,
+                isFocused && classes?.cellFocused,
+                isCellSelected && omniGridClasses.cellSelected,
+                isCellSelected && classes?.cellSelected,
+                isEditing && omniGridClasses.cellEditing,
+                isEditing && classes?.cellEditing,
+                pinnedSide === "left" && omniGridClasses.cellPinnedLeft,
+                pinnedSide === "left" && classes?.cellPinnedLeft,
+                pinnedSide === "right" && omniGridClasses.cellPinnedRight,
+                pinnedSide === "right" && classes?.cellPinnedRight,
+                colCellClass,
+                extraCellClass
+              )}
               onMouseDown={(e) => onCellMouseDown(node.id, col.field, e)}
               onMouseEnter={() => onCellMouseEnter(node.id, col.field)}
               onContextMenu={(e) => onContextMenuCell?.(e, node.id, col.field)}
@@ -520,6 +568,10 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
       {hasDetailPanel && !isGroup && getDetailPanelContent && (
         <Collapse in={isDetailExpanded} unmountOnExit>
           <Box
+            className={joinGridClasses(
+              omniGridClasses.detailPanel,
+              classes?.detailPanel
+            )}
             sx={{
               p: 2,
               borderBottom: 1,

@@ -64,3 +64,23 @@ export default function App() {
   );
 }
 ```
+
+## Styling with `classes` & `OM-NI-*` Utility Classes
+
+Every slot in `OmniGrid` emits an `OM-NI-*` utility class and accepts overrides via the `classes` prop:
+
+```tsx
+import { OmniGrid, omniGridClasses, getOmniGridUtilityClass } from "mui-omni-grid";
+
+<OmniGrid
+  rows={rows}
+  columns={columns}
+  classes={{
+    root: "my-custom-grid",
+    row: "my-custom-row",
+    cell: "my-custom-cell",
+  }}
+/>;
+```
+
+Supports Light & Dark themes automatically and inherits `theme.components.MuiOmniGrid.defaultProps` from MUI `ThemeProvider`.

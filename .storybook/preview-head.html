@@ -1,9 +1,40 @@
 <style>
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
   .sbdocs-wrapper {
     padding: 2.5rem 2rem !important;
+    box-sizing: border-box;
+    max-width: 100%;
   }
   .sbdocs-content {
     max-width: 820px !important;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .sbdocs-content h1,
+  .sbdocs-content h2,
+  .sbdocs-content h3,
+  .sbdocs-content p,
+  .sbdocs-content li {
+    overflow-wrap: anywhere;
+  }
+  .sbdocs-content h1 code {
+    font-size: 0.78em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .sbdocs-content code {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  .sbdocs-content pre {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    box-sizing: border-box;
   }
   .sbdocs-wrapper > div:last-child {
     min-width: 185px;
@@ -11,8 +42,16 @@
   }
   .sbdocs-content table {
     width: 100%;
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
     border-collapse: collapse;
     margin: 1.25rem 0;
+  }
+  .sbdocs-content .docblock-argstable {
+    max-width: 100%;
+    overflow-x: auto;
+    display: block;
   }
   .sbdocs-content th,
   .sbdocs-content td {
@@ -31,5 +70,46 @@
     padding: 10px 16px;
     margin: 1rem 0;
     border-radius: 4px;
+  }
+  @media (max-width: 768px) {
+    .sbdocs-wrapper {
+      padding: 1.25rem 1rem !important;
+      flex-direction: column !important;
+    }
+    .sbdocs-wrapper > div:last-child {
+      display: none !important;
+    }
+  }
+  [data-sb-theme-mode="dark"] .sbdocs-wrapper {
+    background-color: #0b0f19 !important;
+    color: #e2e8f0 !important;
+  }
+  [data-sb-theme-mode="dark"] .sbdocs-content h1,
+  [data-sb-theme-mode="dark"] .sbdocs-content h2,
+  [data-sb-theme-mode="dark"] .sbdocs-content h3,
+  [data-sb-theme-mode="dark"] .sbdocs-content h4,
+  [data-sb-theme-mode="dark"] .sbdocs-content p,
+  [data-sb-theme-mode="dark"] .sbdocs-content li,
+  [data-sb-theme-mode="dark"] .sbdocs-content td {
+    color: #e2e8f0 !important;
+  }
+  [data-sb-theme-mode="dark"] .sbdocs-content th {
+    background: rgba(56, 189, 248, 0.12);
+    color: #f8fafc !important;
+  }
+  [data-sb-theme-mode="dark"] .sbdocs-content blockquote {
+    border-left-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.08);
+    color: #e2e8f0;
+  }
+  [data-sb-theme-mode="dark"] .sbdocs-content code {
+    background: rgba(148, 163, 184, 0.16);
+    color: #e2e8f0;
+    border-color: rgba(148, 163, 184, 0.25);
+  }
+  [data-sb-theme-mode="dark"] .sbdocs-content pre,
+  [data-sb-theme-mode="dark"] .prismjs {
+    background: #111827 !important;
+    border-color: rgba(148, 163, 184, 0.2);
   }
 </style>

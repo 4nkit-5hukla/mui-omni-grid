@@ -1,12 +1,14 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { ThemeProvider, createTheme } from "@mui/material";
 import {
   DataGrid,
   DataGridPremium,
   DataGridPro,
   OmniGrid,
 } from "../components/OmniGrid";
+import { getOmniGridUtilityClass, omniGridClasses } from "../engine/classes";
 import type { GridApi, GridColDef } from "../engine/types";
 
 interface RowData {
@@ -117,5 +119,32 @@ describe("OmniGrid Component", () => {
     expect(apiRef.current!.getAllRowIds()).toEqual([1, 2, 3]);
     const csv = apiRef.current!.getDataAsCsv({ utf8WithBom: false });
     expect(csv).toContain("Zoe,Designer,29");
+  });
+
+  it("applies OM-NI utility classes, custom classes overrides, and renders in dark theme", () => {
+    const darkTheme = createTheme({ palette: { mode: "dark" } });
+    const { container } = render(
+      <ThemeProvider theme={darkTheme}>
+        <OmniGrid
+          rows={ROWS}
+          columns={COLUMNS}
+          showToolbar
+          disableVirtualization
+          classes={{
+            root: "custom-grid-root",
+            row: "custom-grid-row",
+            cell: "custom-grid-cell",
+            toolbarContainer: "custom-grid-toolbar",
+          }}
+        />
+      </ThemeProvider>
+    );
+
+    expect(getOmniGridUtilityClass("root")).toBe("OM-NI-root");
+    expect(omniGridClasses.row).toBe("OM-NI-row");
+    expect(container.querySelector(".OM-NI-root.custom-grid-root")).not.toBeNull();
+    expect(container.querySelector(".OM-NI-toolbarContainer.custom-grid-toolbar")).not.toBeNull();
+    expect(container.querySelectorAll(".OM-NI-row.custom-grid-row")).toHaveLength(3);
+    expect(container.querySelector(".OM-NI-cell.custom-grid-cell")).not.toBeNull();
   });
 });

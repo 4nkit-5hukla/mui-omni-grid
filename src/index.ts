@@ -9,6 +9,14 @@ export { GridFooter } from "./components/GridFooter";
 export { GridFilterPanel } from "./components/GridFilterPanel";
 export { GridColumnsPanel } from "./components/GridColumnsPanel";
 
+export {
+  OMNI_GRID_CLASS_PREFIX,
+  getOmniGridUtilityClass,
+  omniGridClasses,
+  gridClasses,
+} from "./engine/classes";
+export type { OmniGridClasses } from "./engine/classes";
+
 export { useGridEngine } from "./engine/useGridEngine";
 export {
   computeGridRows,

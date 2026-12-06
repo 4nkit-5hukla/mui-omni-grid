@@ -1,5 +1,6 @@
 import React from "react";
 import { Box, Stack, TablePagination, Typography } from "@mui/material";
+import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
 import { BUILTIN_AGGREGATION_FUNCTIONS } from "../engine/operators";
 import type {
   GridAggregationFunction,
@@ -26,6 +27,7 @@ export interface GridFooterProps<
   columns: readonly GridColDef<R>[];
   PaginationSlot?: React.ComponentType<any> | null;
   paginationSlotProps?: Record<string, any>;
+  classes?: Partial<OmniGridClasses>;
 }
 
 export function GridFooter<
@@ -45,12 +47,17 @@ export function GridFooter<
   columns,
   PaginationSlot,
   paginationSlotProps,
+  classes,
 }: GridFooterProps<R>) {
   const aggEntries = Object.entries(footerAggregations ?? {});
   const registry = { ...BUILTIN_AGGREGATION_FUNCTIONS, ...aggregationFunctions };
 
   return (
     <Box
+      className={joinGridClasses(
+        omniGridClasses.footerContainer,
+        classes?.footerContainer
+      )}
       sx={{
         borderTop: 1,
         borderColor: "divider",
@@ -59,6 +66,10 @@ export function GridFooter<
     >
       {aggEntries.length > 0 && (
         <Stack
+          className={joinGridClasses(
+            omniGridClasses.aggregationSummary,
+            classes?.aggregationSummary
+          )}
           direction="row"
           spacing={2}
           flexWrap="wrap"
@@ -93,11 +104,17 @@ export function GridFooter<
 
       <Stack
         direction="row"
+        flexWrap="wrap"
         alignItems="center"
         justifyContent="space-between"
-        sx={{ px: 2, minHeight: 52 }}
+        sx={{ px: { xs: 1, sm: 2 }, minHeight: 52 }}
       >
-        <Box>
+        <Box
+          className={joinGridClasses(
+            omniGridClasses.selectedRowCount,
+            classes?.selectedRowCount
+          )}
+        >
           {!hideFooterSelectedRowCount && selectedCount > 0 && (
             <Typography variant="body2" color="text.secondary">
               {selectedCount} {selectedCount === 1 ? "row" : "rows"} selected
@@ -124,6 +141,14 @@ export function GridFooter<
                   pageSize: parseInt(e.target.value, 10),
                 })
               }
+              sx={{
+                maxWidth: "100%",
+                "& .MuiTablePagination-toolbar": {
+                  flexWrap: "wrap",
+                  justifyContent: "flex-end",
+                  px: { xs: 0.5, sm: 1 },
+                },
+              }}
             />
           )
         )}

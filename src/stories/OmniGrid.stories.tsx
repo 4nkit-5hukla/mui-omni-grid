@@ -12,6 +12,7 @@ import {
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import { OmniGrid } from "../components/OmniGrid";
+import { omniGridClasses } from "../engine/classes";
 import type { GridApi, GridColDef, GridDataSource } from "../engine/types";
 
 interface Employee {
@@ -515,4 +516,39 @@ export const ImperativeApiAndExport: Story = {
       </Stack>
     );
   },
+};
+
+export const ClassesAndThemeCustomization: Story = {
+  render: () => (
+    <Box
+      sx={{
+        "& .my-brand-grid": {
+          borderColor: "primary.main",
+          borderWidth: 2,
+        },
+        [`& .${omniGridClasses.columnHeaders}`]: {
+          bgcolor: "action.hover",
+        },
+        "& .my-brand-row:nth-of-type(even)": {
+          bgcolor: "action.hover",
+        },
+      }}
+    >
+      <OmniGrid
+        rows={EMPLOYEES.slice(0, 6)}
+        columns={COLUMNS.slice(0, 4)}
+        showToolbar
+        pagination
+        initialState={{
+          pagination: { paginationModel: { page: 0, pageSize: 5 } },
+        }}
+        classes={{
+          root: "my-brand-grid",
+          row: "my-brand-row",
+          cell: "my-brand-cell",
+          toolbarContainer: "my-brand-toolbar",
+        }}
+      />
+    </Box>
+  ),
 };

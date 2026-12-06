@@ -17,6 +17,7 @@ import DensityMediumIcon from "@mui/icons-material/DensityMedium";
 import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
+import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
 import type {
   GridApi,
   GridColDef,
@@ -50,6 +51,7 @@ export interface GridToolbarProps<
   disableColumnFilter?: boolean;
   disableColumnPinning?: boolean;
   showQuickFilter?: boolean;
+  classes?: Partial<OmniGridClasses>;
 }
 
 export function GridToolbar<
@@ -71,6 +73,7 @@ export function GridToolbar<
   disableColumnFilter = false,
   disableColumnPinning = false,
   showQuickFilter = true,
+  classes,
 }: GridToolbarProps<R>) {
   const [colsAnchor, setColsAnchor] = useState<HTMLElement | null>(null);
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
@@ -82,6 +85,10 @@ export function GridToolbar<
 
   return (
     <Box
+      className={joinGridClasses(
+        omniGridClasses.toolbarContainer,
+        classes?.toolbarContainer
+      )}
       sx={{
         px: 1.5,
         py: 1,
