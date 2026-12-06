@@ -1,6 +1,8 @@
 import type React from "react";
 import type { SxProps, Theme } from "@mui/material";
 import type { OmniGridClasses } from "./classes";
+import type { GridLocaleText } from "./localeText";
+export type { GridLocaleText };
 
 export type GridRowId = string | number;
 export type GridValidRowModel = Record<string, any>;
@@ -372,8 +374,81 @@ export interface GridApi {
 export type GridApiCommon = GridApi;
 export type GridApiRef = React.MutableRefObject<GridApi | null>;
 
+export interface GridColumnMenuItemProps<
+  R extends GridValidRowModel = GridValidRowModel,
+> {
+  colDef: GridColDef<R>;
+  pinnedSide?: GridPinnedPosition | null;
+  sortDirection?: GridSortDirection;
+  onPinColumn?: (field: string, side: GridPinnedPosition | null) => void;
+  onShowFilterPanel?: (field: string) => void;
+  onHideColumn?: (field: string) => void;
+  onShowColumnsPanel?: () => void;
+  onSortModelChange?: (model: GridSortModel) => void;
+  rowGroupingModel?: GridRowGroupingModel;
+  onRowGroupingModelChange?: (model: GridRowGroupingModel) => void;
+  aggregationModel?: GridAggregationModel;
+  onAggregationModelChange?: (model: GridAggregationModel) => void;
+  localeText?: GridLocaleText;
+  onClick?: (event: React.MouseEvent<HTMLElement>) => void;
+}
+
+export interface GridColumnMenuSlots {
+  columnMenuPinningItem?: React.ComponentType<GridColumnMenuItemProps<any>> | null;
+  columnMenuFilterItem?: React.ComponentType<GridColumnMenuItemProps<any>> | null;
+  columnMenuColumnsItem?: React.ComponentType<any> | null;
+  columnMenuHideItem?: React.ComponentType<GridColumnMenuItemProps<any>> | null;
+  columnMenuManageColumnsItem?: React.ComponentType<GridColumnMenuItemProps<any>> | null;
+  columnMenuSortItem?: React.ComponentType<GridColumnMenuItemProps<any>> | null;
+  columnMenuGroupingItem?: React.ComponentType<GridColumnMenuItemProps<any>> | null;
+  columnMenuAggregationItem?: React.ComponentType<GridColumnMenuItemProps<any>> | null;
+}
+
+export interface GridColumnMenuSlotProps {
+  columnMenuPinningItem?: Record<string, any>;
+  columnMenuFilterItem?: Record<string, any>;
+  columnMenuColumnsItem?: Record<string, any>;
+  columnMenuHideItem?: Record<string, any>;
+  columnMenuManageColumnsItem?: Record<string, any>;
+  columnMenuSortItem?: Record<string, any>;
+  columnMenuGroupingItem?: Record<string, any>;
+  columnMenuAggregationItem?: Record<string, any>;
+}
+
+export interface GridColumnMenuProps<
+  R extends GridValidRowModel = GridValidRowModel,
+> {
+  open: boolean;
+  anchorEl: HTMLElement | null;
+  colDef: GridColDef<R> | null;
+  onClose: () => void;
+  pinnedColumns?: GridPinnedColumnFields;
+  disableColumnPinning?: boolean;
+  onPinColumn?: (field: string, side: GridPinnedPosition | null) => void;
+  disableColumnFilter?: boolean;
+  onShowFilterPanel?: (field: string) => void;
+  onHideColumn?: (field: string) => void;
+  disableColumnSelector?: boolean;
+  onShowColumnsPanel?: () => void;
+  sortModel?: GridSortModel;
+  disableColumnSorting?: boolean;
+  onSortModelChange?: (model: GridSortModel) => void;
+  rowGroupingEnabled?: boolean;
+  disableRowGrouping?: boolean;
+  rowGroupingModel?: GridRowGroupingModel;
+  onRowGroupingModelChange?: (model: GridRowGroupingModel) => void;
+  aggregationEnabled?: boolean;
+  disableAggregation?: boolean;
+  aggregationModel?: GridAggregationModel;
+  onAggregationModelChange?: (model: GridAggregationModel) => void;
+  localeText?: GridLocaleText;
+  slots?: GridColumnMenuSlots;
+  slotProps?: GridColumnMenuSlotProps;
+}
+
 export interface GridSlotsComponent {
   cell?: React.ComponentType<GridCellProps<any>> | null;
+  columnMenu?: React.ComponentType<GridColumnMenuProps<any>> | null;
   toolbar?: React.ComponentType<any> | null;
   footer?: React.ComponentType<any> | null;
   pagination?: React.ComponentType<any> | null;
@@ -385,6 +460,7 @@ export interface GridSlotsComponent {
 
 export interface GridSlotProps {
   cell?: Record<string, any>;
+  columnMenu?: Partial<GridColumnMenuProps<any>> & Record<string, any>;
   toolbar?: Record<string, any>;
   footer?: Record<string, any>;
   pagination?: Record<string, any>;
@@ -500,11 +576,16 @@ export interface OmniGridProps<
   onDetailPanelExpandedRowIdsChange?: (ids: GridRowId[]) => void;
 
   // Row Grouping & Aggregation
+  disableRowGrouping?: boolean;
+  disableAggregation?: boolean;
   rowGroupingModel?: GridRowGroupingModel;
   onRowGroupingModelChange?: (model: GridRowGroupingModel) => void;
   aggregationModel?: GridAggregationModel;
   onAggregationModelChange?: (model: GridAggregationModel) => void;
   aggregationFunctions?: Record<string, GridAggregationFunction>;
+
+  // Localization
+  localeText?: Partial<GridLocaleText>;
 
   // Lazy Loading / Server Data Source
   dataSource?: GridDataSource<R>;

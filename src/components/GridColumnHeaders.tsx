@@ -2,10 +2,7 @@ import React, { useState } from "react";
 import {
   Box,
   Checkbox,
-  Divider,
   IconButton,
-  Menu,
-  MenuItem,
   Stack,
   TextField,
   Typography,
@@ -16,17 +13,22 @@ import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { GRID_CHECKBOX_SELECTION_FIELD } from "../engine/checkboxColumn";
 import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
+import { DEFAULT_GRID_LOCALE_TEXT } from "../engine/localeText";
 import { getFilterOperatorsForColumn } from "../engine/operators";
 import type {
   GridAggregationModel,
   GridColDef,
   GridColumnGroupingModel,
+  GridColumnMenuProps,
   GridFilterModel,
+  GridLocaleText,
+  GridPinnedColumnFields,
   GridPinnedPosition,
   GridRowGroupingModel,
   GridSortModel,
   GridValidRowModel,
 } from "../engine/types";
+import { GridColumnMenu } from "./GridColumnMenu";
 import {
   buildColumnGroupHeaderRow,
   CHECKBOX_COL_WIDTH,
@@ -54,6 +56,13 @@ export interface GridColumnHeadersProps<
   disableColumnResize?: boolean;
   disableColumnReorder?: boolean;
   disableColumnPinning?: boolean;
+  disableColumnFilter?: boolean;
+  disableColumnSelector?: boolean;
+  disableRowGrouping?: boolean;
+  disableAggregation?: boolean;
+  rowGroupingEnabled?: boolean;
+  aggregationEnabled?: boolean;
+  pinnedColumns?: GridPinnedColumnFields;
   headerFilters?: boolean;
   filterModel: GridFilterModel;
   onFilterModelChange: (model: GridFilterModel) => void;
@@ -61,12 +70,17 @@ export interface GridColumnHeadersProps<
   onMoveColumn: (field: string, targetIndex: number) => void;
   onPinColumn: (field: string, side: GridPinnedPosition | null) => void;
   onHideColumn: (field: string) => void;
+  onShowFilterPanel?: (field: string, anchorEl: HTMLElement) => void;
+  onShowColumnsPanel?: (anchorEl: HTMLElement) => void;
   rowGroupingModel: GridRowGroupingModel;
   onRowGroupingModelChange: (model: GridRowGroupingModel) => void;
   aggregationModel: GridAggregationModel;
   onAggregationModelChange: (model: GridAggregationModel) => void;
   showColumnVerticalBorder?: boolean;
   classes?: Partial<OmniGridClasses>;
+  localeText?: GridLocaleText;
+  ColumnMenuSlot?: React.ComponentType<GridColumnMenuProps<any>> | null;
+  columnMenuSlotProps?: Partial<GridColumnMenuProps<any>> & Record<string, any>;
 }
 
 export function GridColumnHeaders<
@@ -89,6 +103,13 @@ export function GridColumnHeaders<
   disableColumnResize = false,
   disableColumnReorder = false,
   disableColumnPinning = false,
+  disableColumnFilter = false,
+  disableColumnSelector = false,
+  disableRowGrouping = false,
+  disableAggregation = false,
+  rowGroupingEnabled = false,
+  aggregationEnabled = false,
+  pinnedColumns,
   headerFilters = false,
   filterModel,
   onFilterModelChange,
@@ -96,16 +117,22 @@ export function GridColumnHeaders<
   onMoveColumn,
   onPinColumn,
   onHideColumn,
+  onShowFilterPanel,
+  onShowColumnsPanel,
   rowGroupingModel,
   onRowGroupingModelChange,
   aggregationModel,
   onAggregationModelChange,
   showColumnVerticalBorder = false,
   classes,
+  localeText = DEFAULT_GRID_LOCALE_TEXT,
+  ColumnMenuSlot,
+  columnMenuSlotProps,
 }: GridColumnHeadersProps<R>) {
   const theme = useTheme();
   const [menuAnchor, setMenuAnchor] = useState<{
     el: HTMLElement;
+    headerEl: HTMLElement;
     col: GridColDef<R>;
   } | null>(null);
   const [dragField, setDragField] = useState<string | null>(null);
@@ -497,7 +524,15 @@ export function GridColumnHeaders<
                         aria-label={`${col.headerName ?? col.field} menu`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          setMenuAnchor({ el: e.currentTarget, col });
+                          const headerEl =
+                            (e.currentTarget.closest(
+                              '[role="columnheader"]'
+                            ) as HTMLElement | null) ?? e.currentTarget;
+                          setMenuAnchor({
+                            el: e.currentTarget,
+                            headerEl,
+                            col,
+                          });
                         }}
                         sx={{
                           opacity: 0,
@@ -594,121 +629,45 @@ export function GridColumnHeaders<
       )}
 
       {/* Column Menu */}
-      <Menu
-        open={Boolean(menuAnchor)}
-        anchorEl={menuAnchor?.el}
-        onClose={() => setMenuAnchor(null)}
-      >
-        {menuAnchor && !disableColumnSorting && menuAnchor.col.sortable !== false && [
-          <MenuItem
-            key="asc"
-            onClick={() => {
-              onSortModelChange([{ field: menuAnchor.col.field, sort: "asc" }]);
-              setMenuAnchor(null);
-            }}
-          >
-            Sort ascending
-          </MenuItem>,
-          <MenuItem
-            key="desc"
-            onClick={() => {
-              onSortModelChange([{ field: menuAnchor.col.field, sort: "desc" }]);
-              setMenuAnchor(null);
-            }}
-          >
-            Sort descending
-          </MenuItem>,
-          <Divider key="div1" />,
-        ]}
-
-        {menuAnchor && !disableColumnPinning && menuAnchor.col.pinnable !== false && [
-          <MenuItem
-            key="pin-l"
-            onClick={() => {
-              onPinColumn(menuAnchor.col.field, "left");
-              setMenuAnchor(null);
-            }}
-          >
-            Pin to left
-          </MenuItem>,
-          <MenuItem
-            key="pin-r"
-            onClick={() => {
-              onPinColumn(menuAnchor.col.field, "right");
-              setMenuAnchor(null);
-            }}
-          >
-            Pin to right
-          </MenuItem>,
-          <MenuItem
-            key="unpin"
-            onClick={() => {
-              onPinColumn(menuAnchor.col.field, null);
-              setMenuAnchor(null);
-            }}
-          >
-            Unpin
-          </MenuItem>,
-          <Divider key="div2" />,
-        ]}
-
-        {menuAnchor && menuAnchor.col.groupable !== false && (
-          <MenuItem
-            onClick={() => {
-              const f = menuAnchor.col.field;
-              const next = rowGroupingModel.includes(f)
-                ? rowGroupingModel.filter((x) => x !== f)
-                : [...rowGroupingModel, f];
-              onRowGroupingModelChange(next);
-              setMenuAnchor(null);
-            }}
-          >
-            {rowGroupingModel.includes(menuAnchor.col.field)
-              ? `Ungroup by ${menuAnchor.col.headerName ?? menuAnchor.col.field}`
-              : `Group by ${menuAnchor.col.headerName ?? menuAnchor.col.field}`}
-          </MenuItem>
-        )}
-
-        {menuAnchor &&
-          menuAnchor.col.type === "number" &&
-          menuAnchor.col.aggregable !== false && [
-            <MenuItem
-              key="agg-sum"
-              onClick={() => {
-                onAggregationModelChange({
-                  ...aggregationModel,
-                  [menuAnchor.col.field]: "sum",
-                });
-                setMenuAnchor(null);
+      {ColumnMenuSlot !== null &&
+        (() => {
+          const ActiveColumnMenu = ColumnMenuSlot ?? GridColumnMenu;
+          return (
+            <ActiveColumnMenu
+              open={Boolean(menuAnchor)}
+              anchorEl={menuAnchor?.el ?? null}
+              colDef={menuAnchor?.col ?? null}
+              onClose={() => setMenuAnchor(null)}
+              pinnedColumns={pinnedColumns}
+              disableColumnPinning={disableColumnPinning}
+              onPinColumn={onPinColumn}
+              disableColumnFilter={disableColumnFilter}
+              onShowFilterPanel={(field) => {
+                const anchor = menuAnchor?.headerEl ?? menuAnchor?.el;
+                if (anchor) onShowFilterPanel?.(field, anchor);
               }}
-            >
-              Aggregate: Sum
-            </MenuItem>,
-            <MenuItem
-              key="agg-avg"
-              onClick={() => {
-                onAggregationModelChange({
-                  ...aggregationModel,
-                  [menuAnchor.col.field]: "avg",
-                });
-                setMenuAnchor(null);
+              onHideColumn={onHideColumn}
+              disableColumnSelector={disableColumnSelector}
+              onShowColumnsPanel={() => {
+                const anchor = menuAnchor?.headerEl ?? menuAnchor?.el;
+                if (anchor) onShowColumnsPanel?.(anchor);
               }}
-            >
-              Aggregate: Avg
-            </MenuItem>,
-          ]}
-
-        {menuAnchor && menuAnchor.col.hideable !== false && (
-          <MenuItem
-            onClick={() => {
-              onHideColumn(menuAnchor.col.field);
-              setMenuAnchor(null);
-            }}
-          >
-            Hide column
-          </MenuItem>
-        )}
-      </Menu>
+              sortModel={sortModel}
+              disableColumnSorting={disableColumnSorting}
+              onSortModelChange={onSortModelChange}
+              rowGroupingEnabled={rowGroupingEnabled}
+              disableRowGrouping={disableRowGrouping}
+              rowGroupingModel={rowGroupingModel}
+              onRowGroupingModelChange={onRowGroupingModelChange}
+              aggregationEnabled={aggregationEnabled}
+              disableAggregation={disableAggregation}
+              aggregationModel={aggregationModel}
+              onAggregationModelChange={onAggregationModelChange}
+              localeText={localeText}
+              {...columnMenuSlotProps}
+            />
+          );
+        })()}
     </Box>
   );
 }

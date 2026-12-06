@@ -543,15 +543,24 @@ export function useGridEngine<R extends GridValidRowModel = GridValidRowModel>(
 
   const pinColumn = useCallback(
     (field: string, side: GridPinnedPosition | null) => {
-      setPinnedColumns((prev) => {
-        const left = (prev.left ?? []).filter((f) => f !== field);
-        const right = (prev.right ?? []).filter((f) => f !== field);
-        if (side === "left") left.push(field);
-        if (side === "right") right.push(field);
-        return { left, right };
-      });
+      const current = effectivePinnedColumns;
+      const leftWithoutField = (current.left ?? []).filter((f) => f !== field);
+      const rightWithoutField = (current.right ?? []).filter((f) => f !== field);
+      let nextLeft = leftWithoutField;
+      const nextRight =
+        side === "right" ? [...rightWithoutField, field] : rightWithoutField;
+      if (side === "left") {
+        nextLeft = [...leftWithoutField, field];
+      }
+      if (hasCheckboxColumn && nextLeft.includes(GRID_CHECKBOX_SELECTION_FIELD)) {
+        nextLeft = [
+          GRID_CHECKBOX_SELECTION_FIELD,
+          ...nextLeft.filter((f) => f !== GRID_CHECKBOX_SELECTION_FIELD),
+        ];
+      }
+      setPinnedColumns({ left: nextLeft, right: nextRight });
     },
-    [setPinnedColumns]
+    [effectivePinnedColumns, hasCheckboxColumn, setPinnedColumns]
   );
 
   const apiObj = useMemo<GridApi>(

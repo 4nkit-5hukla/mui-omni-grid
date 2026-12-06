@@ -21,6 +21,7 @@ import {
   type GridCellProps,
   type GridColDef,
   type GridDataSource,
+  type GridPinnedColumnFields,
   type GridRowSelectionModel,
 } from "../index";
 
@@ -617,7 +618,7 @@ export const V9CompatibilityAndPinnedCheckbox: Story = {
             cell: (cellProps: GridCellProps) =>
               cellProps.column.field === "name" ? (
                 <GridCell {...cellProps}>
-                  <Typography variant="body2" fontWeight={600} color="primary">
+                  <Typography variant="body2" color="primary" sx={{ fontWeight: 600 }}>
                     {cellProps.row.name}
                   </Typography>
                 </GridCell>
@@ -626,6 +627,40 @@ export const V9CompatibilityAndPinnedCheckbox: Story = {
               ),
             footer: () => null,
           }}
+        />
+      </Stack>
+    );
+  },
+};
+
+export const ColumnMenuAndPinnedControl: Story = {
+  render: () => {
+    const [pinnedColumns, setPinnedColumns] = useState<GridPinnedColumnFields>({
+      left: [GRID_CHECKBOX_SELECTION_FIELD, "name"],
+      right: [],
+    });
+
+    const cols: GridColDef<Employee>[] = [
+      { ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 52 },
+      { field: "name", headerName: "Name", width: 180, sortable: false },
+      { field: "department", headerName: "Department", width: 170, sortable: false },
+      { field: "role", headerName: "Role", width: 160, sortable: false },
+      { field: "salary", headerName: "Salary", width: 140, type: "number", sortable: false },
+      { field: "joined", headerName: "Joined", width: 150, sortable: false },
+    ];
+
+    return (
+      <Stack spacing={1.5} sx={{ height: 420 }}>
+        <Typography variant="body2" color="text.secondary">
+          Open any column ⋮ menu to Pin left/right/Unpin, Filter, Hide column, or Manage columns. Left pinned: {pinnedColumns.left?.join(", ") || "none"} · Right pinned: {pinnedColumns.right?.join(", ") || "none"}
+        </Typography>
+        <OmniGrid
+          rows={EMPLOYEES.slice(0, 15)}
+          columns={cols}
+          checkboxSelection
+          pinnedColumns={pinnedColumns}
+          onPinnedColumnsChange={setPinnedColumns}
+          hideFooter
         />
       </Stack>
     );

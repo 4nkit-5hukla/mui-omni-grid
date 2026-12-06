@@ -6,10 +6,13 @@ import {
   Menu,
   MenuItem,
   Paper,
+  Popover,
   Typography,
 } from "@mui/material";
 import { useThemeProps } from "@mui/material/styles";
 import { joinGridClasses, omniGridClasses } from "../engine/classes";
+import { DEFAULT_GRID_LOCALE_TEXT } from "../engine/localeText";
+import { getFilterOperatorsForColumn } from "../engine/operators";
 import {
   getSelectedRowCountFromModel,
   isRowSelectedInModel,
@@ -26,6 +29,8 @@ import type {
   OmniGridProps,
 } from "../engine/types";
 import { GridColumnHeaders } from "./GridColumnHeaders";
+import { GridColumnsPanel } from "./GridColumnsPanel";
+import { GridFilterPanel } from "./GridFilterPanel";
 import { GridFooter } from "./GridFooter";
 import { GridRow } from "./GridRow";
 import { GridToolbar } from "./GridToolbar";
@@ -72,7 +77,10 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     headerFilters = false,
     columnGroupingModel,
     getDetailPanelContent,
+    disableRowGrouping = false,
+    disableAggregation = false,
     aggregationFunctions,
+    localeText: propLocaleText,
     disableVirtualization = false,
     rowBufferPx = 150,
     slots,
@@ -104,6 +112,25 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     id: GridRowId;
     field: string;
   } | null>(null);
+  const [preferencePanel, setPreferencePanel] = useState<{
+    type: "filters" | "columns";
+    anchorEl: HTMLElement;
+  } | null>(null);
+
+  const mergedLocaleText = useMemo(
+    () => ({ ...DEFAULT_GRID_LOCALE_TEXT, ...propLocaleText }),
+    [propLocaleText]
+  );
+
+  const rowGroupingEnabled =
+    props.rowGroupingModel !== undefined ||
+    props.initialState?.rowGrouping !== undefined ||
+    props.onRowGroupingModelChange !== undefined;
+
+  const aggregationEnabled =
+    props.aggregationModel !== undefined ||
+    props.initialState?.aggregation !== undefined ||
+    props.onAggregationModelChange !== undefined;
 
   const scrollToIndexes = useCallback(
     (params: { rowIndex?: number; colIndex?: number }) => {
@@ -520,6 +547,13 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           disableColumnResize={disableColumnResize}
           disableColumnReorder={disableColumnReorder}
           disableColumnPinning={disableColumnPinning}
+          disableColumnFilter={disableColumnFilter}
+          disableColumnSelector={disableColumnSelector}
+          disableRowGrouping={disableRowGrouping}
+          disableAggregation={disableAggregation}
+          rowGroupingEnabled={rowGroupingEnabled}
+          aggregationEnabled={aggregationEnabled}
+          pinnedColumns={pinnedColumns}
           headerFilters={headerFilters}
           filterModel={filterModel}
           onFilterModelChange={setFilterModel}
@@ -532,12 +566,37 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
               [field]: false,
             })
           }
+          onShowFilterPanel={(field, anchorEl) => {
+            const col = allColumns.find((c) => c.field === field);
+            if (col && !filterModel.items?.some((i) => i.field === field)) {
+              const ops = getFilterOperatorsForColumn(col);
+              setFilterModel({
+                ...filterModel,
+                items: [
+                  ...(filterModel.items ?? []),
+                  {
+                    id: Date.now() + Math.random(),
+                    field,
+                    operator: ops[0]?.value ?? "contains",
+                    value: "",
+                  },
+                ],
+              });
+            }
+            setPreferencePanel({ type: "filters", anchorEl });
+          }}
+          onShowColumnsPanel={(anchorEl) => {
+            setPreferencePanel({ type: "columns", anchorEl });
+          }}
           rowGroupingModel={rowGroupingModel}
           onRowGroupingModelChange={setRowGroupingModel}
           aggregationModel={aggregationModel}
           onAggregationModelChange={setAggregationModel}
           showColumnVerticalBorder={showColumnVerticalBorder}
           classes={classes}
+          localeText={mergedLocaleText}
+          ColumnMenuSlot={slots?.columnMenu}
+          columnMenuSlotProps={slotProps?.columnMenu}
         />
 
         {/* Pinned Top Rows */}
@@ -867,6 +926,32 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           Export Excel (.xlsx)
         </MenuItem>
       </Menu>
+
+      {/* Preference Panel Popover (Filter / Manage columns opened from Column Menu) */}
+      <Popover
+        open={Boolean(preferencePanel)}
+        anchorEl={preferencePanel?.anchorEl}
+        onClose={() => setPreferencePanel(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+      >
+        {preferencePanel?.type === "filters" && (
+          <GridFilterPanel
+            columns={allColumns}
+            filterModel={filterModel}
+            onFilterModelChange={setFilterModel}
+          />
+        )}
+        {preferencePanel?.type === "columns" && (
+          <GridColumnsPanel
+            columns={allColumns}
+            columnVisibilityModel={columnVisibilityModel}
+            onColumnVisibilityModelChange={setColumnVisibilityModel}
+            pinnedColumns={pinnedColumns}
+            onPinColumn={pinColumn}
+            disableColumnPinning={disableColumnPinning}
+          />
+        )}
+      </Popover>
     </Paper>
   );
 }

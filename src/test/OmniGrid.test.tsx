@@ -9,6 +9,7 @@ import {
   GRID_CHECKBOX_SELECTION_COL_DEF,
   GRID_CHECKBOX_SELECTION_FIELD,
   GridCell,
+  GridColumnMenu,
   OmniGrid,
   getOmniGridUtilityClass,
   omniGridClasses,
@@ -426,5 +427,129 @@ describe("OmniGrid Component", () => {
     );
     expect(domPropWarnings).toHaveLength(0);
     errorSpy.mockRestore();
+  });
+
+  it("shows MUI DataGridPro column menu items, respects disable flags, opens panels, and calls onPinnedColumnsChange with full model", () => {
+    const onPinnedChange = vi.fn();
+    const cols: GridColDef<RowData>[] = [
+      { ...GRID_CHECKBOX_SELECTION_COL_DEF, width: 52 },
+      { field: "name", headerName: "Name", width: 150, sortable: false },
+      { field: "role", headerName: "Role", width: 150, sortable: false },
+      {
+        field: "age",
+        headerName: "Age",
+        width: 100,
+        type: "number",
+        sortable: false,
+        filterable: false,
+        hideable: false,
+      },
+    ];
+
+    render(
+      <OmniGrid
+        rows={ROWS}
+        columns={cols}
+        checkboxSelection
+        pinnedColumns={{ left: [GRID_CHECKBOX_SELECTION_FIELD, "name"], right: [] }}
+        onPinnedColumnsChange={onPinnedChange}
+        disableVirtualization
+      />
+    );
+
+    // 1. Open menu on already left-pinned "Name" column
+    fireEvent.click(screen.getByLabelText("Name menu"));
+    expect(screen.queryByText("Pin to left")).toBeNull();
+    expect(screen.getByText("Pin to right")).toBeInTheDocument();
+    expect(screen.getByText("Unpin")).toBeInTheDocument();
+    expect(screen.getByText("Filter")).toBeInTheDocument();
+    expect(screen.getByText("Hide column")).toBeInTheDocument();
+    expect(screen.getByText("Manage columns")).toBeInTheDocument();
+    // Plain grid with no rowGrouping / aggregation must NOT show Group by or Aggregation items
+    expect(screen.queryByText(/Group by/i)).toBeNull();
+    expect(screen.queryByText(/Aggregation/i)).toBeNull();
+
+    // 2. Open menu on unpinned "Role" column and Pin to left (controlled)
+    fireEvent.click(screen.getByLabelText("Role menu"));
+    expect(screen.getByText("Pin to left")).toBeInTheDocument();
+    expect(screen.getByText("Pin to right")).toBeInTheDocument();
+    expect(screen.queryByText("Unpin")).toBeNull();
+
+    fireEvent.click(screen.getByText("Pin to left"));
+    expect(onPinnedChange).toHaveBeenCalledWith({
+      left: [GRID_CHECKBOX_SELECTION_FIELD, "name", "role"],
+      right: [],
+    });
+
+    // 3. Open Filter panel from column menu even without toolbar
+    fireEvent.click(screen.getByLabelText("Role menu"));
+    fireEvent.click(screen.getByText("Filter"));
+    expect(screen.getByText("Filters")).toBeInTheDocument();
+    expect(screen.getByText("Add filter")).toBeInTheDocument();
+
+    // Close filter popover via backdrop click or re-open menu on "Age" (filterable: false, hideable: false)
+    fireEvent.click(screen.getByLabelText("Age menu"));
+    expect(screen.queryByText("Filter")).toBeNull();
+    expect(screen.queryByText("Hide column")).toBeNull();
+    expect(screen.getByText("Manage columns")).toBeInTheDocument();
+
+    // 4. Open Manage columns panel from column menu
+    fireEvent.click(screen.getByText("Manage columns"));
+    expect(screen.getByPlaceholderText("Find column...")).toBeInTheDocument();
+  });
+
+  it("supports Group by / Aggregation when active, disableRowGrouping, GridColumnMenu slots, and localeText", () => {
+    const { rerender } = render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        rowGroupingModel={[]}
+        aggregationModel={{}}
+        localeText={{
+          pinToLeft: "Fixer à gauche",
+          columnMenuFilter: "Filtrer",
+          columnMenuHideColumn: "Masquer",
+          columnMenuManageColumns: "Gérer colonnes",
+          groupColumn: (name) => `Grouper par ${name}`,
+        }}
+        disableVirtualization
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Age menu"));
+    expect(screen.getByText("Fixer à gauche")).toBeInTheDocument();
+    expect(screen.getByText("Filtrer")).toBeInTheDocument();
+    expect(screen.getByText("Masquer")).toBeInTheDocument();
+    expect(screen.getByText("Gérer colonnes")).toBeInTheDocument();
+    expect(screen.getByText("Grouper par Age")).toBeInTheDocument();
+    expect(screen.getByText("Aggregation: Sum")).toBeInTheDocument();
+
+    // Passing disableRowGrouping and custom slots.columnMenu drops pinning & grouping items
+    rerender(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        rowGroupingModel={[]}
+        disableRowGrouping
+        disableColumnSelector
+        slots={{
+          columnMenu: (menuProps) => (
+            <GridColumnMenu
+              {...menuProps}
+              slots={{
+                columnMenuPinningItem: null,
+              }}
+            />
+          ),
+        }}
+        disableVirtualization
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("Name menu"));
+    expect(screen.queryByText("Pin to left")).toBeNull();
+    expect(screen.queryByText(/Group by/i)).toBeNull();
+    expect(screen.queryByText("Manage columns")).toBeNull();
+    expect(screen.getByText("Filter")).toBeInTheDocument();
   });
 });

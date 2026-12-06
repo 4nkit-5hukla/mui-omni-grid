@@ -9,6 +9,18 @@ export { GridFooter } from "./components/GridFooter";
 export { GridFilterPanel } from "./components/GridFilterPanel";
 export { GridColumnsPanel } from "./components/GridColumnsPanel";
 export { GridCell } from "./components/GridCell";
+export {
+  GridColumnMenu,
+  GridColumnMenuPinningItem,
+  GridColumnMenuFilterItem,
+  GridColumnMenuHideItem,
+  GridColumnMenuManageColumnsItem,
+  GridColumnMenuColumnsItem,
+  GridColumnMenuSortItem,
+  GridColumnMenuGroupingItem,
+  GridColumnMenuAggregationItem,
+} from "./components/GridColumnMenu";
+export { DEFAULT_GRID_LOCALE_TEXT } from "./engine/localeText";
 
 export {
   GRID_CHECKBOX_SELECTION_FIELD,
