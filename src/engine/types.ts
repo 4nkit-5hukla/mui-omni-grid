@@ -616,15 +616,21 @@ export interface OmniGridProps<
   getCellClassName?: (params: GridCellParams<R>) => string;
 }
 
+export type GridStyleOverrideValue<Theme = unknown> =
+  | Record<string, any>
+  | ((props: {
+      theme: Theme;
+      ownerState: OmniGridProps<any> & Record<string, any>;
+    }) => Record<string, any>);
+
+export interface GridThemeComponentOverrides<Theme = unknown> {
+  defaultProps?: Partial<OmniGridProps>;
+  styleOverrides?: Record<string, GridStyleOverrideValue<Theme> | undefined>;
+}
+
 declare module "@mui/material/styles" {
   interface Components<Theme = unknown> {
-    MuiOmniGrid?: {
-      defaultProps?: Partial<OmniGridProps>;
-      styleOverrides?: Record<string, any>;
-    };
-    MuiDataGrid?: {
-      defaultProps?: Partial<OmniGridProps>;
-      styleOverrides?: Record<string, any>;
-    };
+    MuiOmniGrid?: GridThemeComponentOverrides<Theme>;
+    MuiDataGrid?: GridThemeComponentOverrides<Theme>;
   }
 }

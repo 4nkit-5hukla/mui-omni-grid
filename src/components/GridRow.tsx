@@ -23,6 +23,7 @@ import {
 } from "../engine/classes";
 import { BUILTIN_AGGREGATION_FUNCTIONS } from "../engine/operators";
 import { formatCellValue, getCellValue } from "../engine/pipeline";
+import type { OmniGridSlotStyles } from "../engine/themeOverrides";
 import type {
   GridAggregationFunction,
   GridAggregationModel,
@@ -106,6 +107,7 @@ export interface GridRowProps<
     field: string
   ) => void;
   classes?: Partial<OmniGridClasses>;
+  slotStyles?: OmniGridSlotStyles;
 }
 
 export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
@@ -149,6 +151,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
   getCellClassName,
   onContextMenuCell,
   classes,
+  slotStyles,
 }: GridRowProps<R>) {
   const theme = useTheme();
   const isGroup = node.type === "group";
@@ -183,6 +186,12 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
         <Checkbox
           size="small"
           autoFocus
+          className={joinGridClasses(
+            omniGridClasses.editInputCell,
+            "MuiDataGrid-editInputCell",
+            classes?.editInputCell
+          )}
+          sx={slotStyles?.editInputCell}
           checked={Boolean(currentVal)}
           onChange={(e) => {
             onChangeEditValue(e.target.checked);
@@ -203,6 +212,12 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
           fullWidth
           autoFocus
           open
+          className={joinGridClasses(
+            omniGridClasses.editInputCell,
+            "MuiDataGrid-editInputCell",
+            classes?.editInputCell
+          )}
+          sx={slotStyles?.editInputCell}
           value={currentVal ?? ""}
           onChange={(e) => {
             onChangeEditValue(e.target.value);
@@ -235,6 +250,12 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
         variant="standard"
         fullWidth
         autoFocus
+        className={joinGridClasses(
+          omniGridClasses.editInputCell,
+          "MuiDataGrid-editInputCell",
+          classes?.editInputCell
+        )}
+        sx={slotStyles?.editInputCell}
         type={
           col.type === "number"
             ? "number"
@@ -306,24 +327,25 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
         onDoubleClick={(e) => {
           if (!isGroup && onRowDoubleClick) onRowDoubleClick(rowParams, e);
         }}
-        sx={{
-          minWidth: totalWidth,
-          height: rowHeight,
-          alignItems: "stretch",
-          borderBottom: 1,
-          borderColor: "divider",
-          backgroundColor: paperBg,
-          backgroundImage: normalTintImage,
-          fontWeight: isGroup || isPinned ? 600 : 400,
-          "&:hover": {
+        sx={[
+          {
+            minWidth: totalWidth,
+            height: rowHeight,
+            alignItems: "stretch",
             backgroundColor: paperBg,
-            backgroundImage: hoverTintImage,
-            "& .omni-sticky-cell": {
+            backgroundImage: normalTintImage,
+            fontWeight: isGroup || isPinned ? 600 : 400,
+            "&:hover": {
               backgroundColor: paperBg,
               backgroundImage: hoverTintImage,
+              "& .omni-sticky-cell": {
+                backgroundColor: paperBg,
+                backgroundImage: hoverTintImage,
+              },
             },
           },
-        }}
+          ...(slotStyles?.row ?? []),
+        ]}
       >
         {showSyntheticCheckbox && (
           <Box
@@ -332,24 +354,33 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
             aria-selected={Boolean(isSelected)}
             className={joinGridClasses(
               "omni-sticky-cell",
+              omniGridClasses.cell,
+              "MuiDataGrid-cell",
+              classes?.cell,
               omniGridClasses.cellCheckbox,
               "MuiDataGrid-cellCheckbox",
               classes?.cellCheckbox
             )}
-            sx={{
-              width: CHECKBOX_COL_WIDTH,
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              position: "sticky",
-              left: 0,
-              zIndex: 2,
-              backgroundColor: paperBg,
-              backgroundImage: normalTintImage,
-              borderRight: showCellVerticalBorder ? 1 : 0,
-              borderColor: "divider",
-            }}
+            sx={[
+              {
+                width: CHECKBOX_COL_WIDTH,
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                position: "sticky",
+                left: 0,
+                zIndex: 2,
+                backgroundColor: paperBg,
+                backgroundImage: normalTintImage,
+                borderBottom: 1,
+                borderRight: showCellVerticalBorder ? 1 : 0,
+                borderColor: "divider",
+                boxSizing: "border-box",
+              },
+              ...(slotStyles?.cell ?? []),
+              ...(slotStyles?.cellCheckbox ?? []),
+            ]}
             onClick={(e) => e.stopPropagation()}
           >
             {!isGroup && (
@@ -384,8 +415,10 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               zIndex: 2,
               backgroundColor: paperBg,
               backgroundImage: normalTintImage,
+              borderBottom: 1,
               borderRight: showCellVerticalBorder ? 1 : 0,
               borderColor: "divider",
+              boxSizing: "border-box",
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -623,19 +656,28 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
                 colCellClass,
                 extraCellClass
               )}
-              sx={{
-                outline: isFocused
-                  ? `2px solid ${theme.palette.primary.main}`
-                  : undefined,
-                ...stickySx,
-                ...(isCellSelected
-                  ? {
-                      backgroundColor: theme.palette.primary.main,
-                      backgroundImage: "none",
-                      color: theme.palette.primary.contrastText,
-                    }
-                  : {}),
-              }}
+              sx={[
+                {
+                  outline: isFocused
+                    ? `2px solid ${theme.palette.primary.main}`
+                    : undefined,
+                  ...stickySx,
+                  ...(isCellSelected
+                    ? {
+                        backgroundColor: theme.palette.primary.main,
+                        backgroundImage: "none",
+                        color: theme.palette.primary.contrastText,
+                      }
+                    : {}),
+                },
+                ...(slotStyles?.cell ?? []),
+                ...(isCheckCol ? (slotStyles?.cellCheckbox ?? []) : []),
+                ...(cellSlotProps?.sx
+                  ? Array.isArray(cellSlotProps.sx)
+                    ? cellSlotProps.sx
+                    : [cellSlotProps.sx]
+                  : []),
+              ]}
               onMouseDown={(e) => onCellMouseDown(node.id, col.field, e)}
               onMouseEnter={() => onCellMouseEnter(node.id, col.field)}
               onContextMenu={(e) => onContextMenuCell?.(e, node.id, col.field)}

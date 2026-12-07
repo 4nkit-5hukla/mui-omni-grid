@@ -763,4 +763,222 @@ describe("OmniGrid Component", () => {
     fireEvent.keyDown(grid, { key: " ", shiftKey: true });
     expect(Array.from(onSelection.mock.calls[1][0].ids)).toEqual([1, 2, 3]);
   });
+
+  it("emits all 18 MuiDataGrid-<slot> class names including toolbar, overlays, checkboxes, and editInputCell", () => {
+    const { container, rerender } = render(
+      <OmniGrid
+        rows={ROWS}
+        columns={COLUMNS}
+        checkboxSelection
+        showToolbar
+        rowSelectionModel={{ type: "include", ids: new Set([1]) }}
+        disableVirtualization
+      />
+    );
+
+    // Trigger inline edit on row 1 name cell to mount editInputCell
+    fireEvent.doubleClick(screen.getByText("Zoe"));
+
+    const presentSlots = [
+      "root",
+      "main",
+      "toolbarContainer",
+      "columnHeaders",
+      "columnHeader",
+      "columnHeaderCheckbox",
+      "columnHeaderTitleContainer",
+      "columnHeaderTitle",
+      "columnSeparator",
+      "menuIcon",
+      "virtualScroller",
+      "row",
+      "cell",
+      "cellCheckbox",
+      "editInputCell",
+      "footerContainer",
+      "selectedRowCount",
+    ];
+    for (const slot of presentSlots) {
+      expect(
+        container.querySelector(`.MuiDataGrid-${slot}`),
+        `Expected .MuiDataGrid-${slot} to be present`
+      ).not.toBeNull();
+    }
+
+    // Empty / loading overlay emits .MuiDataGrid-overlay
+    rerender(
+      <OmniGrid
+        rows={[]}
+        columns={COLUMNS}
+        loading
+        disableVirtualization
+      />
+    );
+    expect(container.querySelector(".MuiDataGrid-overlay")).not.toBeNull();
+  });
+
+  it("applies MuiDataGrid first then MuiOmniGrid defaultProps and styleOverrides (objects, callbacks, and partner overrides)", () => {
+    const callbackSpy = vi.fn(({ theme, ownerState }: any) => ({
+      backgroundColor: ownerState.checkboxSelection
+        ? theme.palette.action.selected
+        : "rgb(245, 245, 247)",
+      textTransform: "uppercase",
+      fontSize: "0.75rem",
+    }));
+
+    const theme = createTheme({
+      components: {
+        MuiDataGrid: {
+          defaultProps: {
+            rowHeight: 44,
+            columnHeaderHeight: 40,
+            showToolbar: true,
+          },
+          styleOverrides: {
+            root: {
+              border: 0,
+              color: "rgb(10, 20, 30)",
+            },
+            columnHeaders: {
+              backgroundColor: "rgb(245, 245, 247)",
+            },
+            columnHeader: ({ theme: t }: any) => ({
+              "&:not(.MuiDataGrid-columnHeaderCheckbox)": {
+                paddingLeft: t.spacing(4),
+                paddingRight: t.spacing(4),
+                "&:first-of-type": {
+                  paddingLeft: t.spacing(5),
+                },
+              },
+              "&:last-of-type": {
+                paddingRight: t.spacing(5),
+              },
+            }),
+            columnHeaderCheckbox: {
+              maxWidth: "58px !important",
+              minWidth: "58px !important",
+            },
+            columnHeaderTitleContainer: {
+              padding: 0,
+            },
+            columnHeaderTitle: callbackSpy,
+            toolbarContainer: {
+              paddingLeft: "26px !important",
+            },
+            row: {
+              "&:last-child": {
+                "& .MuiDataGrid-cell": {
+                  borderBottom: 0,
+                },
+              },
+            },
+            cell: ({ theme: t }: any) => ({
+              borderColor: t.palette.divider,
+              "&:not(.MuiDataGrid-cellCheckbox)": {
+                paddingLeft: t.spacing(4),
+                paddingRight: t.spacing(4),
+              },
+              "&:focus, &:focus-within": {
+                outline: "none",
+              },
+            }),
+            cellCheckbox: {
+              maxWidth: "58px !important",
+              minWidth: "58px !important",
+            },
+            editInputCell: {
+              padding: 0,
+            },
+            footerContainer: {
+              borderTop: "2px solid rgb(200, 200, 200)",
+            },
+            selectedRowCount: {
+              margin: 0,
+              paddingLeft: "32px",
+            },
+            main: {
+              borderRadius: "4px",
+            },
+            virtualScroller: {
+              backgroundColor: "rgb(252, 252, 252)",
+            },
+            overlay: {
+              backgroundColor: "rgba(0, 0, 0, 0.05)",
+            },
+          },
+        },
+        MuiOmniGrid: {
+          defaultProps: {
+            // Overrides MuiDataGrid.defaultProps.rowHeight (44 -> 56), inherits showToolbar=true
+            rowHeight: 56,
+          },
+          styleOverrides: {
+            // Overrides MuiDataGrid.styleOverrides.root.color on top
+            root: ({ theme: t }: any) => ({
+              color: t.palette.primary.main,
+            }),
+            selectedRowCount: {
+              paddingLeft: "40px",
+            },
+          },
+        },
+      },
+    });
+
+    const { container } = render(
+      <ThemeProvider theme={theme}>
+        <OmniGrid
+          rows={ROWS}
+          columns={COLUMNS}
+          checkboxSelection
+          columnHeaderHeight={48} // explicit prop overrides MuiDataGrid defaultProps (40)
+          rowSelectionModel={{ type: "include", ids: new Set([1]) }}
+          disableVirtualization
+        />
+      </ThemeProvider>
+    );
+
+    // defaultProps precedence: MuiOmniGrid (56) > MuiDataGrid (44); explicit columnHeaderHeight (48) > defaultProps (40); inherited showToolbar=true
+    const toolbar = container.querySelector(".MuiDataGrid-toolbarContainer") as HTMLElement;
+    expect(toolbar).not.toBeNull();
+    expect(getComputedStyle(toolbar).paddingLeft).toBe("26px");
+
+    const firstRow = container.querySelector('.MuiDataGrid-row[data-id="1"]') as HTMLElement;
+    expect(getComputedStyle(firstRow).height).toBe("56px");
+
+    const headerRow = container.querySelector('.MuiDataGrid-columnHeaders [role="row"]') as HTMLElement;
+    expect(getComputedStyle(headerRow).height).toBe("48px");
+
+    // styleOverrides callback received theme and ownerState
+    expect(callbackSpy).toHaveBeenCalled();
+    expect(callbackSpy.mock.calls[0][0].ownerState.checkboxSelection).toBe(true);
+
+    // Precedence: MuiOmniGrid.styleOverrides.root overrides MuiDataGrid.styleOverrides.root.color, while border: 0 from MuiDataGrid remains
+    const root = container.querySelector(".MuiDataGrid-root") as HTMLElement;
+    expect(getComputedStyle(root).borderTopWidth).toBe("0px");
+    expect(getComputedStyle(root).color).not.toBe("rgb(10, 20, 30)");
+
+    // Partner portal rules: header bg, uppercase 0.75rem title, 58px checkbox columns, selectedRowCount precedence, no bottom border on last row cells
+    const columnHeaders = container.querySelector(".MuiDataGrid-columnHeaders") as HTMLElement;
+    expect(getComputedStyle(columnHeaders).backgroundColor).toBe("rgb(245, 245, 247)");
+
+    const headerTitle = container.querySelector(".MuiDataGrid-columnHeaderTitle") as HTMLElement;
+    expect(getComputedStyle(headerTitle).textTransform).toBe("uppercase");
+    expect(getComputedStyle(headerTitle).fontSize).toBe("0.75rem");
+
+    const headerCheck = container.querySelector(".MuiDataGrid-columnHeaderCheckbox") as HTMLElement;
+    const cellCheck = container.querySelector(".MuiDataGrid-cellCheckbox:not(.MuiDataGrid-columnHeaderCheckbox)") as HTMLElement;
+    expect(getComputedStyle(headerCheck).minWidth).toBe("58px");
+    expect(getComputedStyle(headerCheck).maxWidth).toBe("58px");
+    expect(getComputedStyle(cellCheck).minWidth).toBe("58px");
+
+    const selectedCount = container.querySelector(".MuiDataGrid-selectedRowCount") as HTMLElement;
+    expect(getComputedStyle(selectedCount).paddingLeft).toBe("40px");
+
+    const scroller = container.querySelector(".MuiDataGrid-virtualScroller") as HTMLElement;
+    expect(getComputedStyle(scroller).backgroundColor).toBe("rgb(252, 252, 252)");
+
+    const lastRowCell = container.querySelector('.MuiDataGrid-row[data-id="3"] .MuiDataGrid-cell:not(.MuiDataGrid-cellCheckbox)') as HTMLElement;
+    expect(getComputedStyle(lastRowCell).borderBottomWidth).toBe("0px");
+  });
 });

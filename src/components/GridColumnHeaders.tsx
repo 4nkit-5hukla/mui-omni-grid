@@ -15,6 +15,7 @@ import { GRID_CHECKBOX_SELECTION_FIELD } from "../engine/checkboxColumn";
 import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
 import { DEFAULT_GRID_LOCALE_TEXT } from "../engine/localeText";
 import { getFilterOperatorsForColumn } from "../engine/operators";
+import type { OmniGridSlotStyles } from "../engine/themeOverrides";
 import type {
   GridAggregationModel,
   GridColDef,
@@ -78,6 +79,7 @@ export interface GridColumnHeadersProps<
   onAggregationModelChange: (model: GridAggregationModel) => void;
   showColumnVerticalBorder?: boolean;
   classes?: Partial<OmniGridClasses>;
+  slotStyles?: OmniGridSlotStyles;
   localeText?: GridLocaleText;
   ColumnMenuSlot?: React.ComponentType<GridColumnMenuProps<any>> | null;
   columnMenuSlotProps?: Partial<GridColumnMenuProps<any>> & Record<string, any>;
@@ -125,11 +127,17 @@ export function GridColumnHeaders<
   onAggregationModelChange,
   showColumnVerticalBorder = false,
   classes,
+  slotStyles,
   localeText = DEFAULT_GRID_LOCALE_TEXT,
   ColumnMenuSlot,
   columnMenuSlotProps,
 }: GridColumnHeadersProps<R>) {
   const theme = useTheme();
+  const stickyHeaderBg =
+    [...(slotStyles?.columnHeaders ?? [])]
+      .reverse()
+      .map((s) => s.backgroundColor ?? s.bgcolor)
+      .find(Boolean) ?? theme.palette.background.paper;
   const [menuAnchor, setMenuAnchor] = useState<{
     el: HTMLElement;
     headerEl: HTMLElement;
@@ -214,15 +222,18 @@ export function GridColumnHeaders<
         "MuiDataGrid-columnHeaders",
         classes?.columnHeaders
       )}
-      sx={{
-        position: "sticky",
-        top: 0,
-        zIndex: 4,
-        minWidth: totalWidth,
-        bgcolor: "background.paper",
-        borderBottom: 1,
-        borderColor: "divider",
-      }}
+      sx={[
+        {
+          position: "sticky",
+          top: 0,
+          zIndex: 4,
+          minWidth: totalWidth,
+          bgcolor: "background.paper",
+          borderBottom: 1,
+          borderColor: "divider",
+        },
+        ...(slotStyles?.columnHeaders ?? []),
+      ]}
     >
       {/* Column Group Headers */}
       {groupRow && (
@@ -285,24 +296,32 @@ export function GridColumnHeaders<
             className={joinGridClasses(
               omniGridClasses.columnHeader,
               "MuiDataGrid-columnHeader",
+              classes?.columnHeader,
+              omniGridClasses.columnHeaderCheckbox,
+              "MuiDataGrid-columnHeaderCheckbox",
+              classes?.columnHeaderCheckbox,
               omniGridClasses.cellCheckbox,
               "MuiDataGrid-cellCheckbox",
               classes?.cellCheckbox
             )}
-            sx={{
-              width: CHECKBOX_COL_WIDTH,
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              position: "sticky",
-              left: 0,
-              zIndex: 5,
-              backgroundColor: theme.palette.background.paper,
-              backgroundImage: "none",
-              borderRight: showColumnVerticalBorder ? 1 : 0,
-              borderColor: "divider",
-            }}
+            sx={[
+              {
+                width: CHECKBOX_COL_WIDTH,
+                flexShrink: 0,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                position: "sticky",
+                left: 0,
+                zIndex: 5,
+                backgroundColor: stickyHeaderBg,
+                backgroundImage: "none",
+                borderRight: showColumnVerticalBorder ? 1 : 0,
+                borderColor: "divider",
+              },
+              ...(slotStyles?.columnHeader ?? []),
+              ...(slotStyles?.columnHeaderCheckbox ?? []),
+            ]}
           >
             <Checkbox
               size="small"
@@ -328,7 +347,7 @@ export function GridColumnHeaders<
               position: "sticky",
               left: showSyntheticCheckbox ? CHECKBOX_COL_WIDTH : 0,
               zIndex: 5,
-              backgroundColor: theme.palette.background.paper,
+              backgroundColor: stickyHeaderBg,
               backgroundImage: "none",
               borderRight: showColumnVerticalBorder ? 1 : 0,
               borderColor: "divider",
@@ -358,7 +377,7 @@ export function GridColumnHeaders<
                   ? { left: stickyOffset }
                   : { right: stickyOffset }),
                 zIndex: 5,
-                backgroundColor: theme.palette.background.paper,
+                backgroundColor: stickyHeaderBg,
                 backgroundImage: "none",
                 boxShadow:
                   pinnedSide === "left"
@@ -389,8 +408,12 @@ export function GridColumnHeaders<
                 omniGridClasses.columnHeader,
                 "MuiDataGrid-columnHeader",
                 classes?.columnHeader,
+                isCheckCol && omniGridClasses.columnHeaderCheckbox,
+                isCheckCol && "MuiDataGrid-columnHeaderCheckbox",
+                isCheckCol && classes?.columnHeaderCheckbox,
                 isCheckCol && omniGridClasses.cellCheckbox,
                 isCheckCol && "MuiDataGrid-cellCheckbox",
+                isCheckCol && classes?.cellCheckbox,
                 isSortable && omniGridClasses.columnHeaderSortable,
                 isSortable && classes?.columnHeaderSortable,
                 sortItem?.sort && omniGridClasses.columnHeaderSorted,
@@ -426,27 +449,31 @@ export function GridColumnHeaders<
               onClick={(e) => {
                 if (!isCheckCol) handleHeaderClick(col, e);
               }}
-              sx={{
-                width,
-                flexShrink: 0,
-                px: isCheckCol ? 0 : 1.5,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: isCheckCol
-                  ? "center"
-                  : align === "right"
-                    ? "flex-end"
-                    : align === "center"
-                      ? "center"
-                      : "space-between",
-                position: "relative",
-                cursor: isSortable ? "pointer" : "default",
-                userSelect: "none",
-                borderRight: showColumnVerticalBorder ? 1 : 0,
-                borderColor: "divider",
-                "&:hover .omni-col-actions": { opacity: 1 },
-                ...stickySx,
-              }}
+              sx={[
+                {
+                  width,
+                  flexShrink: 0,
+                  px: isCheckCol ? 0 : 1.5,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: isCheckCol
+                    ? "center"
+                    : align === "right"
+                      ? "flex-end"
+                      : align === "center"
+                        ? "center"
+                        : "space-between",
+                  position: "relative",
+                  cursor: isSortable ? "pointer" : "default",
+                  userSelect: "none",
+                  borderRight: showColumnVerticalBorder ? 1 : 0,
+                  borderColor: "divider",
+                  "&:hover .omni-col-actions": { opacity: 1 },
+                  ...stickySx,
+                },
+                ...(slotStyles?.columnHeader ?? []),
+                ...(isCheckCol ? (slotStyles?.columnHeaderCheckbox ?? []) : []),
+              ]}
             >
               {isCheckCol ? (
                 <Checkbox
@@ -466,17 +493,25 @@ export function GridColumnHeaders<
                   <Stack
                     direction="row"
                     spacing={0.5}
-                    sx={{
-                      minWidth: 0,
-                      flex: 1,
-                      alignItems: "center",
-                      justifyContent:
-                        align === "right"
-                          ? "flex-end"
-                          : align === "center"
-                            ? "center"
-                            : "flex-start",
-                    }}
+                    className={joinGridClasses(
+                      omniGridClasses.columnHeaderTitleContainer,
+                      "MuiDataGrid-columnHeaderTitleContainer",
+                      classes?.columnHeaderTitleContainer
+                    )}
+                    sx={[
+                      {
+                        minWidth: 0,
+                        flex: 1,
+                        alignItems: "center",
+                        justifyContent:
+                          align === "right"
+                            ? "flex-end"
+                            : align === "center"
+                              ? "center"
+                              : "flex-start",
+                      },
+                      ...(slotStyles?.columnHeaderTitleContainer ?? []),
+                    ]}
                   >
                     {col.renderHeader ? (
                       col.renderHeader({ field: col.field, colDef: col })
@@ -491,7 +526,10 @@ export function GridColumnHeaders<
                           classes?.columnHeaderTitle
                         )}
                         title={col.description ?? col.headerName ?? col.field}
-                        sx={{ fontWeight: 600 }}
+                        sx={[
+                          { fontWeight: 600 },
+                          ...(slotStyles?.columnHeaderTitle ?? []),
+                        ]}
                       >
                         {col.headerName ?? col.field}
                       </Typography>
@@ -534,12 +572,15 @@ export function GridColumnHeaders<
                             col,
                           });
                         }}
-                        sx={{
-                          opacity: 0,
-                          transition: "opacity 0.15s",
-                          ml: 0.25,
-                          p: 0.25,
-                        }}
+                        sx={[
+                          {
+                            opacity: 0,
+                            transition: "opacity 0.15s",
+                            ml: 0.25,
+                            p: 0.25,
+                          },
+                          ...(slotStyles?.menuIcon ?? []),
+                        ]}
                       >
                         <MoreVertIcon sx={{ fontSize: 16 }} />
                       </IconButton>
@@ -556,18 +597,21 @@ export function GridColumnHeaders<
                         handleResizeMouseDown(e, col.field, width)
                       }
                       onClick={(e) => e.stopPropagation()}
-                      sx={{
-                        position: "absolute",
-                        right: 0,
-                        top: "20%",
-                        bottom: "20%",
-                        width: 6,
-                        cursor: "col-resize",
-                        "&:hover": {
-                          borderRight: 2,
-                          borderColor: "primary.main",
+                      sx={[
+                        {
+                          position: "absolute",
+                          right: 0,
+                          top: "20%",
+                          bottom: "20%",
+                          width: 6,
+                          cursor: "col-resize",
+                          "&:hover": {
+                            borderRight: 2,
+                            borderColor: "primary.main",
+                          },
                         },
-                      }}
+                        ...(slotStyles?.columnSeparator ?? []),
+                      ]}
                     />
                   )}
                 </>

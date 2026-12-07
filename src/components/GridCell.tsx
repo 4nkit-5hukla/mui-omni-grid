@@ -87,6 +87,7 @@ export function GridCell<R extends GridValidRowModel = GridValidRowModel>({
                 whiteSpace: "nowrap",
               }),
           overflow: "hidden",
+          borderBottom: 1,
           borderRight: showRightBorder ? 1 : 0,
           borderColor: "divider",
           boxSizing: "border-box",

@@ -7,7 +7,10 @@ import {
   Chip,
   LinearProgress,
   Stack,
+  ThemeProvider,
   Typography,
+  createTheme,
+  useTheme,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
@@ -662,6 +665,136 @@ export const ColumnMenuAndPinnedControl: Story = {
           onPinnedColumnsChange={setPinnedColumns}
           hideFooter
         />
+      </Stack>
+    );
+  },
+};
+
+export const MuiDataGridThemeOverrides: Story = {
+  render: () => {
+    const outerTheme = useTheme();
+    const isDark = outerTheme.palette.mode === "dark";
+    const partnerThemed = createTheme({
+      palette: { mode: outerTheme.palette.mode },
+      components: {
+        MuiDataGrid: {
+          defaultProps: {
+            rowHeight: 50,
+            columnHeaderHeight: 46,
+            showToolbar: true,
+          },
+          styleOverrides: {
+            root: ({ theme }) => ({
+              border: 0,
+              color: theme.palette.text.primary,
+              "& .MuiDataGrid-columnHeader:focus, & .MuiDataGrid-columnHeader:focus-within": {
+                outline: "none",
+              },
+            }),
+            toolbarContainer: ({ theme }) => ({
+              paddingRight: `${theme.spacing(3)} !important`,
+              paddingLeft: `${theme.spacing(2)} !important`,
+            }),
+            columnHeaders: {
+              backgroundColor: isDark ? "#232734" : "#F5F5F7",
+            },
+            columnHeader: ({ theme }) => ({
+              "&:not(.MuiDataGrid-columnHeaderCheckbox)": {
+                paddingLeft: theme.spacing(2.5),
+                paddingRight: theme.spacing(2.5),
+                "&:first-of-type": {
+                  paddingLeft: theme.spacing(3),
+                },
+              },
+              "&:last-of-type": {
+                paddingRight: theme.spacing(3),
+              },
+            }),
+            columnHeaderCheckbox: {
+              maxWidth: "58px !important",
+              minWidth: "58px !important",
+            },
+            columnHeaderTitleContainer: {
+              padding: 0,
+            },
+            columnHeaderTitle: {
+              fontSize: "0.75rem",
+              letterSpacing: "0.17px",
+              textTransform: "uppercase",
+            },
+            columnSeparator: ({ theme }) => ({
+              color: theme.palette.divider,
+            }),
+            row: {
+              "&:last-child": {
+                "& .MuiDataGrid-cell": {
+                  borderBottom: 0,
+                },
+              },
+            },
+            cell: ({ theme }) => ({
+              borderColor: theme.palette.divider,
+              "&:not(.MuiDataGrid-cellCheckbox)": {
+                paddingLeft: theme.spacing(2.5),
+                paddingRight: theme.spacing(2.5),
+                "&:first-of-type": {
+                  paddingLeft: theme.spacing(3),
+                },
+              },
+              "&:last-of-type": {
+                paddingRight: theme.spacing(3),
+              },
+              "&:focus, &:focus-within": {
+                outline: "none",
+              },
+            }),
+            cellCheckbox: {
+              maxWidth: "58px !important",
+              minWidth: "58px !important",
+            },
+            editInputCell: ({ theme }) => ({
+              padding: 0,
+              color: theme.palette.text.primary,
+              "& .MuiInputBase-input": {
+                padding: 0,
+              },
+            }),
+            footerContainer: ({ theme }) => ({
+              borderTop: `1px solid ${theme.palette.divider}`,
+            }),
+            selectedRowCount: ({ theme }) => ({
+              margin: 0,
+              paddingLeft: theme.spacing(2.5),
+              paddingRight: theme.spacing(2.5),
+            }),
+          },
+        },
+      },
+    });
+
+    const cols: GridColDef<Employee>[] = [
+      { field: "name", headerName: "Name", width: 180, editable: true },
+      { field: "department", headerName: "Department", width: 170 },
+      { field: "role", headerName: "Role", width: 150 },
+      { field: "salary", headerName: "Salary", width: 140, type: "number" },
+      { field: "joined", headerName: "Joined", width: 140 },
+    ];
+
+    return (
+      <Stack spacing={1.5} sx={{ height: 480 }}>
+        <Typography variant="body2" color="text.secondary">
+          Styled entirely through <code>theme.components.MuiDataGrid</code>{" "}
+          (header fill, uppercase 0.75rem titles, 58px checkbox column, borderless
+          root/last row).
+        </Typography>
+        <ThemeProvider theme={partnerThemed}>
+          <OmniGrid
+            rows={EMPLOYEES.slice(0, 8)}
+            columns={cols}
+            checkboxSelection
+            pageSizeOptions={[8]}
+          />
+        </ThemeProvider>
       </Stack>
     );
   },

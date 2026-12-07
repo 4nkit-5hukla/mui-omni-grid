@@ -18,6 +18,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
 import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
+import type { OmniGridSlotStyles } from "../engine/themeOverrides";
 import type {
   GridApi,
   GridColDef,
@@ -52,6 +53,7 @@ export interface GridToolbarProps<
   disableColumnPinning?: boolean;
   showQuickFilter?: boolean;
   classes?: Partial<OmniGridClasses>;
+  slotStyles?: OmniGridSlotStyles;
 }
 
 export function GridToolbar<
@@ -74,6 +76,7 @@ export function GridToolbar<
   disableColumnPinning = false,
   showQuickFilter = true,
   classes,
+  slotStyles,
 }: GridToolbarProps<R>) {
   const [colsAnchor, setColsAnchor] = useState<HTMLElement | null>(null);
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
@@ -87,19 +90,23 @@ export function GridToolbar<
     <Box
       className={joinGridClasses(
         omniGridClasses.toolbarContainer,
+        "MuiDataGrid-toolbarContainer",
         classes?.toolbarContainer
       )}
-      sx={{
-        px: 1.5,
-        py: 1,
-        borderBottom: 1,
-        borderColor: "divider",
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        gap: 1,
-        bgcolor: "background.paper",
-      }}
+      sx={[
+        {
+          px: 1.5,
+          py: 1,
+          borderBottom: 1,
+          borderColor: "divider",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 1,
+          bgcolor: "background.paper",
+        },
+        ...(slotStyles?.toolbarContainer ?? []),
+      ]}
     >
       <Stack
         direction="row"

@@ -9,10 +9,14 @@ import {
   Popover,
   Typography,
 } from "@mui/material";
-import { useThemeProps } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import { joinGridClasses, omniGridClasses } from "../engine/classes";
 import { DEFAULT_GRID_LOCALE_TEXT } from "../engine/localeText";
 import { getFilterOperatorsForColumn } from "../engine/operators";
+import {
+  mergeGridThemeProps,
+  resolveGridStyleOverrides,
+} from "../engine/themeOverrides";
 import {
   getSelectedRowCountFromModel,
   isRowSelectedInModel,
@@ -73,7 +77,8 @@ function isInteractiveTarget(
 export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
   inProps: OmniGridProps<R>
 ) {
-  const props = useThemeProps({ props: inProps, name: "MuiOmniGrid" });
+  const theme = useTheme();
+  const props = mergeGridThemeProps(inProps, theme);
   const {
     autoHeight = false,
     rowHeight: propRowHeight,
@@ -121,6 +126,11 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
     getRowClassName,
     getCellClassName,
   } = props;
+
+  const slotStyles = useMemo(
+    () => resolveGridStyleOverrides(theme, props),
+    [theme, props]
+  );
 
   const rootElementRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -602,15 +612,18 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
         className
       )}
       style={style}
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        width: "100%",
-        height: autoHeight ? "auto" : "100%",
-        minHeight: autoHeight ? undefined : 200,
-        overflow: "hidden",
-        ...sx,
-      }}
+      sx={[
+        {
+          display: "flex",
+          flexDirection: "column",
+          width: "100%",
+          height: autoHeight ? "auto" : "100%",
+          minHeight: autoHeight ? undefined : 200,
+          overflow: "hidden",
+        },
+        ...(slotStyles.root ?? []),
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
     >
       {/* Toolbar */}
       {hasToolbar &&
@@ -634,29 +647,49 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             disableColumnFilter={disableColumnFilter}
             disableColumnPinning={disableColumnPinning}
             classes={classes}
+            slotStyles={slotStyles}
             {...slotProps?.toolbar}
           />
         ))}
 
-      {/* Scrollable Grid Viewport */}
+      {/* Main Content Wrapper */}
       <Box
-        ref={scrollContainerRef}
-        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         className={joinGridClasses(
           omniGridClasses.main,
-          omniGridClasses.virtualScroller,
           "MuiDataGrid-main",
-          "MuiDataGrid-virtualScroller",
-          classes?.main,
-          classes?.virtualScroller
+          classes?.main
         )}
-        sx={{
-          flex: 1,
-          minHeight: autoHeight ? 140 : 0,
-          overflow: "auto",
-          position: "relative",
-        }}
+        sx={[
+          {
+            flex: 1,
+            minHeight: autoHeight ? 140 : 0,
+            display: "flex",
+            flexDirection: "column",
+            position: "relative",
+            overflow: "hidden",
+          },
+          ...(slotStyles.main ?? []),
+        ]}
       >
+        {/* Scrollable Grid Viewport */}
+        <Box
+          ref={scrollContainerRef}
+          onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+          className={joinGridClasses(
+            omniGridClasses.virtualScroller,
+            "MuiDataGrid-virtualScroller",
+            classes?.virtualScroller
+          )}
+          sx={[
+            {
+              flex: 1,
+              minHeight: 0,
+              overflow: "auto",
+              position: "relative",
+            },
+            ...(slotStyles.virtualScroller ?? []),
+          ]}
+        >
         {/* Sticky Column Headers */}
         <GridColumnHeaders
           layouts={layouts}
@@ -723,6 +756,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           onAggregationModelChange={setAggregationModel}
           showColumnVerticalBorder={showColumnVerticalBorder}
           classes={classes}
+          slotStyles={slotStyles}
           localeText={mergedLocaleText}
           ColumnMenuSlot={slots?.columnMenu}
           columnMenuSlotProps={slotProps?.columnMenu}
@@ -764,6 +798,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             onCellMouseEnter={handleCellMouseEnter}
             showCellVerticalBorder={showCellVerticalBorder}
             classes={classes}
+            slotStyles={slotStyles}
           />
         ))}
 
@@ -773,14 +808,18 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             <Box
               className={joinGridClasses(
                 omniGridClasses.overlay,
+                "MuiDataGrid-overlay",
                 classes?.overlay
               )}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                py: 6,
-              }}
+              sx={[
+                {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  py: 6,
+                },
+                ...(slotStyles.overlay ?? []),
+              ]}
             >
               <LoadingOverlaySlot {...slotProps?.loadingOverlay} />
             </Box>
@@ -788,14 +827,18 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             <Box
               className={joinGridClasses(
                 omniGridClasses.overlay,
+                "MuiDataGrid-overlay",
                 classes?.overlay
               )}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                py: 6,
-              }}
+              sx={[
+                {
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  py: 6,
+                },
+                ...(slotStyles.overlay ?? []),
+              ]}
             >
               <CircularProgress size={32} />
             </Box>
@@ -803,15 +846,19 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             <Box
               className={joinGridClasses(
                 omniGridClasses.overlay,
+                "MuiDataGrid-overlay",
                 classes?.overlay
               )}
-              sx={{
-                position: "sticky",
-                left: 0,
-                right: 0,
-                zIndex: 3,
-                width: "100%",
-              }}
+              sx={[
+                {
+                  position: "sticky",
+                  left: 0,
+                  right: 0,
+                  zIndex: 3,
+                  width: "100%",
+                },
+                ...(slotStyles.overlay ?? []),
+              ]}
             >
               <LinearProgress {...slotProps?.loadingOverlay} />
             </Box>
@@ -824,14 +871,18 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
           <Box
             className={joinGridClasses(
               omniGridClasses.overlay,
+              "MuiDataGrid-overlay",
               classes?.overlay
             )}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              py: 6,
-            }}
+            sx={[
+              {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                py: 6,
+              },
+              ...(slotStyles.overlay ?? []),
+            ]}
           >
             {isFilteredEmpty ? (
               NoResultsOverlaySlot ? (
@@ -912,6 +963,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
                   getRowClassName={getRowClassName}
                   getCellClassName={getCellClassName}
                   classes={classes}
+                  slotStyles={slotStyles}
                   onContextMenuCell={(e, id, field) => {
                     e.preventDefault();
                     setContextMenu({
@@ -968,8 +1020,10 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             onCellMouseEnter={handleCellMouseEnter}
             showCellVerticalBorder={showCellVerticalBorder}
             classes={classes}
+            slotStyles={slotStyles}
           />
         ))}
+        </Box>
       </Box>
 
       {/* Footer */}
@@ -993,6 +1047,7 @@ export function OmniGrid<R extends GridValidRowModel = GridValidRowModel>(
             PaginationSlot={slots?.pagination}
             paginationSlotProps={slotProps?.pagination}
             classes={classes}
+            slotStyles={slotStyles}
             {...slotProps?.footer}
           />
         ))}

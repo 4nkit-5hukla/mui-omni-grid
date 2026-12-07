@@ -11,6 +11,8 @@ export interface OmniGridClasses {
   columnHeaders: string;
   columnGroupHeader: string;
   columnHeader: string;
+  columnHeaderCheckbox: string;
+  columnHeaderTitleContainer: string;
   columnHeaderTitle: string;
   columnHeaderSortable: string;
   columnHeaderSorted: string;
@@ -28,6 +30,7 @@ export interface OmniGridClasses {
   rowPinnedBottom: string;
   cell: string;
   cellCheckbox: string;
+  editInputCell: string;
   cellFocused: string;
   cellSelected: string;
   cellEditing: string;
@@ -48,6 +51,8 @@ export const omniGridClasses: OmniGridClasses = {
   columnHeaders: getOmniGridUtilityClass("columnHeaders"),
   columnGroupHeader: getOmniGridUtilityClass("columnGroupHeader"),
   columnHeader: getOmniGridUtilityClass("columnHeader"),
+  columnHeaderCheckbox: getOmniGridUtilityClass("columnHeaderCheckbox"),
+  columnHeaderTitleContainer: getOmniGridUtilityClass("columnHeaderTitleContainer"),
   columnHeaderTitle: getOmniGridUtilityClass("columnHeaderTitle"),
   columnHeaderSortable: getOmniGridUtilityClass("columnHeaderSortable"),
   columnHeaderSorted: getOmniGridUtilityClass("columnHeaderSorted"),
@@ -65,6 +70,7 @@ export const omniGridClasses: OmniGridClasses = {
   rowPinnedBottom: getOmniGridUtilityClass("rowPinnedBottom"),
   cell: getOmniGridUtilityClass("cell"),
   cellCheckbox: getOmniGridUtilityClass("cellCheckbox"),
+  editInputCell: getOmniGridUtilityClass("editInputCell"),
   cellFocused: getOmniGridUtilityClass("cellFocused"),
   cellSelected: getOmniGridUtilityClass("cellSelected"),
   cellEditing: getOmniGridUtilityClass("cellEditing"),

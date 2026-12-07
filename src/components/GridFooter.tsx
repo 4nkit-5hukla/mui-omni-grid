@@ -2,6 +2,7 @@ import React from "react";
 import { Box, Stack, TablePagination, Typography } from "@mui/material";
 import { joinGridClasses, omniGridClasses, type OmniGridClasses } from "../engine/classes";
 import { BUILTIN_AGGREGATION_FUNCTIONS } from "../engine/operators";
+import type { OmniGridSlotStyles } from "../engine/themeOverrides";
 import type {
   GridAggregationFunction,
   GridAggregationModel,
@@ -28,6 +29,7 @@ export interface GridFooterProps<
   PaginationSlot?: React.ComponentType<any> | null;
   paginationSlotProps?: Record<string, any>;
   classes?: Partial<OmniGridClasses>;
+  slotStyles?: OmniGridSlotStyles;
 }
 
 export function GridFooter<
@@ -48,6 +50,7 @@ export function GridFooter<
   PaginationSlot,
   paginationSlotProps,
   classes,
+  slotStyles,
 }: GridFooterProps<R>) {
   const aggEntries = Object.entries(footerAggregations ?? {});
   const registry = { ...BUILTIN_AGGREGATION_FUNCTIONS, ...aggregationFunctions };
@@ -59,11 +62,14 @@ export function GridFooter<
         "MuiDataGrid-footerContainer",
         classes?.footerContainer
       )}
-      sx={{
-        borderTop: 1,
-        borderColor: "divider",
-        bgcolor: "background.paper",
-      }}
+      sx={[
+        {
+          borderTop: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+        },
+        ...(slotStyles?.footerContainer ?? []),
+      ]}
     >
       {aggEntries.length > 0 && (
         <Stack
@@ -116,8 +122,10 @@ export function GridFooter<
         <Box
           className={joinGridClasses(
             omniGridClasses.selectedRowCount,
+            "MuiDataGrid-selectedRowCount",
             classes?.selectedRowCount
           )}
+          sx={slotStyles?.selectedRowCount}
         >
           {!hideFooterSelectedRowCount && selectedCount > 0 && (
             <Typography variant="body2" color="text.secondary">
