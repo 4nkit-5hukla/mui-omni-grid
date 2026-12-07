@@ -1,6 +1,6 @@
 {
   "name": "mui-omni-grid",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "A free, open-source, production-grade React & MUI Data Grid library with virtualization, pinning, tree data, row grouping, aggregation, master-detail, cell range selection, inline editing, and CSV/Excel/Print export.",
   "type": "module",
   "main": "./dist/mui-omni-grid.es.js",
