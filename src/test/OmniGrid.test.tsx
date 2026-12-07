@@ -981,4 +981,68 @@ describe("OmniGrid Component", () => {
     const lastRowCell = container.querySelector('.MuiDataGrid-row[data-id="3"] .MuiDataGrid-cell:not(.MuiDataGrid-cellCheckbox)') as HTMLElement;
     expect(getComputedStyle(lastRowCell).borderBottomWidth).toBe("0px");
   });
+
+  it("isolates internal Buttons and IconButtons from host theme MuiButton/MuiIconButton defaultProps (#37)", () => {
+    const hostileTheme = createTheme({
+      components: {
+        MuiButton: {
+          defaultProps: {
+            variant: "contained",
+            color: "primary",
+            disableElevation: true,
+          },
+        },
+        MuiIconButton: {
+          defaultProps: {
+            color: "primary",
+          },
+        },
+      },
+    });
+
+    const { container } = render(
+      <ThemeProvider theme={hostileTheme}>
+        <OmniGrid
+          rows={ROWS}
+          columns={COLUMNS}
+          showToolbar
+          disableVirtualization
+        />
+      </ThemeProvider>
+    );
+
+    // Toolbar buttons & footer/header IconButtons
+    const toolbarBtns = container.querySelectorAll(".MuiDataGrid-toolbarContainer .MuiButton-root");
+    expect(toolbarBtns.length).toBe(4); // Columns, Filters, Density, Export
+    toolbarBtns.forEach((btn) => {
+      expect(btn).not.toHaveClass("MuiButton-contained");
+      expect(btn).toHaveClass("MuiButton-text");
+    });
+
+    container.querySelectorAll(".MuiIconButton-root").forEach((iconBtn) => {
+      expect(iconBtn).not.toHaveClass("MuiIconButton-colorPrimary");
+    });
+
+    // Columns panel buttons (Hide all / Show all)
+    fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+    const colPanelBtns = document.body.querySelectorAll(".MuiPopover-root .MuiButton-root");
+    expect(colPanelBtns.length).toBeGreaterThanOrEqual(2);
+    colPanelBtns.forEach((btn) => {
+      expect(btn).not.toHaveClass("MuiButton-contained");
+      expect(btn).toHaveClass("MuiButton-text");
+    });
+
+    // Close Columns popover before opening Filters popover
+    fireEvent.keyDown(screen.getByRole("button", { name: "Hide all" }), { key: "Escape" });
+
+    // Filters panel buttons & remove filter IconButton
+    fireEvent.click(screen.getByRole("button", { name: /Filters/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Add filter" }));
+    document.body.querySelectorAll(".MuiPopover-root .MuiButton-root").forEach((btn) => {
+      expect(btn).not.toHaveClass("MuiButton-contained");
+      expect(btn).toHaveClass("MuiButton-text");
+    });
+    const removeFilterBtn = screen.getByLabelText("Remove filter");
+    expect(removeFilterBtn).not.toHaveClass("MuiIconButton-colorPrimary");
+  });
 });

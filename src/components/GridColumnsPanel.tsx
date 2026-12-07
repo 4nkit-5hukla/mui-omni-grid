@@ -143,10 +143,20 @@ export function GridColumnsPanel<
         direction="row"
         sx={{ mt: 1.5, justifyContent: "space-between" }}
       >
-        <Button size="small" onClick={() => setAll(false)}>
+        <Button
+          size="small"
+          variant="text"
+          color="primary"
+          onClick={() => setAll(false)}
+        >
           Hide all
         </Button>
-        <Button size="small" onClick={() => setAll(true)}>
+        <Button
+          size="small"
+          variant="text"
+          color="primary"
+          onClick={() => setAll(true)}
+        >
           Show all
         </Button>
       </Stack>

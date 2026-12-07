@@ -425,6 +425,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
             {!isGroup && (
               <IconButton
                 size="small"
+                color="default"
                 aria-label="Toggle detail panel"
                 onClick={() => onToggleDetailPanel(node.id)}
               >
@@ -564,6 +565,7 @@ export function GridRow<R extends GridValidRowModel = GridValidRowModel>({
               {isGroup ? (
                 <IconButton
                   size="small"
+                  color="default"
                   aria-label={
                     node.isExpanded ? "Collapse group" : "Expand group"
                   }

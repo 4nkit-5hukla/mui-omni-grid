@@ -553,6 +553,7 @@ export function GridColumnHeaders<
                     !col.field.startsWith("__") && (
                       <IconButton
                         size="small"
+                        color="default"
                         className={joinGridClasses(
                           "omni-col-actions",
                           omniGridClasses.menuIcon,

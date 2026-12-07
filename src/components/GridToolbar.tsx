@@ -116,6 +116,8 @@ export function GridToolbar<
         {!disableColumnSelector && (
           <Button
             size="small"
+            variant="text"
+            color="primary"
             startIcon={<ViewColumnIcon fontSize="small" />}
             onClick={(e) => setColsAnchor(e.currentTarget)}
           >
@@ -126,6 +128,8 @@ export function GridToolbar<
         {!disableColumnFilter && (
           <Button
             size="small"
+            variant="text"
+            color="primary"
             startIcon={
               <Badge
                 badgeContent={activeFilterCount}
@@ -143,6 +147,8 @@ export function GridToolbar<
 
         <Button
           size="small"
+          variant="text"
+          color="primary"
           startIcon={<DensityMediumIcon fontSize="small" />}
           onClick={(e) => setDensityAnchor(e.currentTarget)}
         >
@@ -151,6 +157,8 @@ export function GridToolbar<
 
         <Button
           size="small"
+          variant="text"
+          color="primary"
           startIcon={<DownloadIcon fontSize="small" />}
           onClick={(e) => setExportAnchor(e.currentTarget)}
         >
@@ -163,6 +171,8 @@ export function GridToolbar<
             <Chip
               key={field}
               size="small"
+              variant="filled"
+              color="default"
               label={`Group: ${col?.headerName ?? field}`}
               onDelete={() =>
                 onRowGroupingModelChange(

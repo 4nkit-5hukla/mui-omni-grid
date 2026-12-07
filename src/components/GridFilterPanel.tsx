@@ -132,6 +132,7 @@ export function GridFilterPanel<
             >
               <IconButton
                 size="small"
+                color="default"
                 aria-label="Remove filter"
                 onClick={() => handleRemove(idx)}
               >
@@ -194,6 +195,8 @@ export function GridFilterPanel<
       >
         <Button
           size="small"
+          variant="text"
+          color="primary"
           startIcon={<AddIcon />}
           onClick={handleAdd}
           disabled={filterableCols.length === 0}
@@ -203,6 +206,7 @@ export function GridFilterPanel<
         {items.length > 0 && (
           <Button
             size="small"
+            variant="text"
             color="inherit"
             onClick={() => onFilterModelChange({ ...filterModel, items: [] })}
           >

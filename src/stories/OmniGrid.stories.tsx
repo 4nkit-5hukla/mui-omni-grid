@@ -799,3 +799,43 @@ export const MuiDataGridThemeOverrides: Story = {
     );
   },
 };
+
+export const HostThemeButtonDefaultsIsolation: Story = {
+  render: () => {
+    const outerTheme = useTheme();
+    const hostileTheme = createTheme({
+      palette: { mode: outerTheme.palette.mode },
+      components: {
+        MuiButton: {
+          defaultProps: {
+            variant: "contained",
+            color: "primary",
+            disableElevation: true,
+          },
+        },
+        MuiIconButton: {
+          defaultProps: {
+            color: "primary",
+          },
+        },
+      },
+    });
+    return (
+      <Stack spacing={1.5} sx={{ height: 460 }}>
+        <Typography variant="body2" color="text.secondary">
+          Theme sets MuiButton.defaultProps = contained/primary and MuiIconButton.defaultProps = primary. Toolbar and panel buttons keep explicit text variant and default IconButton colors:
+        </Typography>
+        <ThemeProvider theme={hostileTheme}>
+          <OmniGrid
+            rows={EMPLOYEES.slice(0, 12)}
+            columns={COLUMNS}
+            showToolbar
+            checkboxSelection
+            pageSizeOptions={[5, 10]}
+            initialState={{ pagination: { paginationModel: { page: 0, pageSize: 5 } } }}
+          />
+        </ThemeProvider>
+      </Stack>
+    );
+  },
+};
